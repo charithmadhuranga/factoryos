@@ -84,6 +84,33 @@ def test_normalizer_preserves_factory_contract_from_edgex_reading(
     assert normalized == telemetry_event
 
 
+def test_normalizer_reads_edgex4_object_value(
+    edge_mapping, telemetry_validator, telemetry_event
+):
+    """EdgeX 4.0 app services export Object readings in ``objectValue``."""
+    _, machine_by_device = edge_mapping
+    edgex_event = {
+        "apiVersion": "v3",
+        "profileName": "FactoryOS-Machine",
+        "deviceName": "conveyor_motor_01",
+        "readings": [
+            {
+                "resourceName": "telemetry",
+                "valueType": "Object",
+                "value": "",
+                "objectValue": telemetry_event,
+            }
+        ],
+    }
+
+    topic, normalized = normalize_edgex_event(
+        edgex_event, machine_by_device, telemetry_validator
+    )
+
+    assert topic == "factory/telemetry/M001"
+    assert normalized == telemetry_event
+
+
 def test_normalizer_rejects_unprovisioned_or_mismatched_device(
     edge_mapping, telemetry_validator, telemetry_event
 ):

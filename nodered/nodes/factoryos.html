@@ -1,0 +1,48 @@
+<script type="text/javascript">
+(function () {
+    const common = { category: "FactoryOS", color: "#7dd3c0", defaults: { name: { value: "" } } };
+    const define = (type, options) => RED.nodes.registerType(type, Object.assign({}, common, options, {
+        label: function () { return this.name || options.paletteLabel; },
+    }));
+    define("fos-ingest", { inputs: 1, outputs: 2, icon: "db.svg", paletteLabel: "validate + persist", outputLabels: ["accepted (first seen)", "rejected"] });
+    define("fos-alarms", { inputs: 1, outputs: 2, icon: "alert.svg", paletteLabel: "alarm engine", color: "#fca5a5", outputLabels: ["MQTT alarm events", "alarm transitions → automation"] });
+    define("fos-commands", { inputs: 1, outputs: 2, icon: "bridge.svg", paletteLabel: "command mediator", color: "#fcd34d", outputLabels: ["MQTT command/profile publish", "machine state events"] });
+    define("fos-automation", { inputs: 1, outputs: 0, icon: "function.svg", paletteLabel: "automation executor", color: "#c4b5fd" });
+    define("fos-health", { inputs: 1, outputs: 1, icon: "watch.svg", paletteLabel: "health monitor", color: "#a7f3d0", outputLabels: ["MQTT health snapshot"] });
+    define("fos-api", { inputs: 0, outputs: 0, icon: "white-globe.svg", paletteLabel: "authenticated API", color: "#93c5fd" });
+    define("fos-jobs", { inputs: 1, outputs: 0, icon: "timer.svg", paletteLabel: "scheduled jobs", color: "#e5e7eb" });
+})();
+</script>
+
+<script type="text/html" data-template-name="fos-ingest"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-alarms"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-commands"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-automation"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-health"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-api"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+<script type="text/html" data-template-name="fos-jobs"><div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div></script>
+
+<script type="text/html" data-help-name="fos-ingest">
+<p>Validates normalized telemetry from <code>factory/telemetry/+</code> against the v1 contract and the provisioned machine/device mapping, then persists it idempotently on <code>event_id</code>.</p>
+<h3>Outputs</h3><ol><li>First-seen accepted events (duplicates are dropped).</li><li>Rejections with a reason code.</li></ol>
+<p>During a database outage events are buffered (bounded to 5,000) and retried with backoff; they are persisted but not re-evaluated for alarms.</p>
+</script>
+<script type="text/html" data-help-name="fos-alarms">
+<p>Evaluates per-sensor warning/critical limits with hysteresis and cooldown, bad-quality data, machine faults, and stale data. Transitions are persisted before they are published.</p>
+<p>Input topics: <code>telemetry</code>, <code>machine_state</code>, <code>stale_check</code>.</p>
+</script>
+<script type="text/html" data-help-name="fos-commands">
+<p>Publishes authorized, allowlisted simulator commands requested through the API or automation, and correlates <code>ACK</code>/<code>COMPLETED</code>/<code>FAILED</code> results from <code>factory/machines/+/state</code>. ACK is acceptance, not completion; commands without a final result time out as <em>unknown outcome</em>.</p>
+</script>
+<script type="text/html" data-help-name="fos-automation">
+<p>Evaluates enabled, published automation rules server-side with idempotent execution records, cooldowns, rate limits, bounded concurrency, and loop prevention.</p>
+</script>
+<script type="text/html" data-help-name="fos-health">
+<p>Records machine heartbeats and MQTT client status, and runs dependency checks (database, EdgeX REST pings, normalized-data freshness). Publishes a snapshot to <code>factory/system/health/nodered</code>.</p>
+</script>
+<script type="text/html" data-help-name="fos-api">
+<p>Mounts the authenticated FactoryOS REST API and realtime stream at <code>/api/v1</code>. Sessions are PostgreSQL-backed; every handler checks permissions server-side.</p>
+</script>
+<script type="text/html" data-help-name="fos-jobs">
+<p>Runs scheduled jobs by <code>msg.topic</code>: <code>production</code> (hourly production records from simulator counters) and <code>housekeeping</code> (expired sessions, dedupe ledger).</p>
+</script>

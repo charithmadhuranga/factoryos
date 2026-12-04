@@ -2,198 +2,80 @@
 
 ## Delivery approach
 
-Build and verify the data path bottom-up, then add user-facing behavior. Each phase has a concrete exit gate; do not start dependent work on an unverified contract. Keep every phase deployable in the local simulation environment. The initial system remains simulation-only.
+Work proceeds in dependency order, and each phase has a concrete exit gate. Every phase must stay deployable with `make demo`. The system remains **simulation-only**: no phase adds a pathway to real PLCs or physical actuators. The simulator stays in place as the platform's testing and demonstration data source.
 
-## Phase 0 — Repository and decision baseline
+The baseline to build on is the 1.0 platform:
 
-**Work**
-- Establish directory layout, language/runtime versions, formatting/lint/test commands, and dependency policy.
-- Confirm supported host platforms and local development assumptions.
-- Pin EdgeX release and compatible service image versions; validate device service and application export configuration against official release configuration.
-- Record MQTT topic/payload schemas, database ownership, API/socket authentication boundary, and automation-rule representation.
-- Create `.env.example`, secret handling guidance, license/notice policy, and a threat/safety boundary checklist.
+- Compose stack with EdgeX 4.0.2 and the contract adapters.
+- Node-RED application runtime and its `/api/v1` API.
+- TimescaleDB schema at migration 003.
+- CSP-strict dashboard with the Simple and Flow automation editors.
+- RBAC, audit, backup/restore, the TLS production overlay, and API-driven demo scenarios.
 
-**Exit gate**
-- A fresh checkout has documented commands and no unresolved choice that changes an external contract.
-- No production credentials or secrets are present; simulator-only scope is explicit.
-
-## Phase 1 — Compose infrastructure and operational baseline
+## Phase A — Decisions and release verification
 
 **Work**
-- Create Compose network, named volumes, pinned service images, health/readiness probes, and resource/logging defaults.
-- Configure Mosquitto listener, per-client credentials, topic ACLs, persistence, and internal-only exposure.
-- Configure TimescaleDB/PostgreSQL and initial migration framework.
-- Configure Node-RED runtime and editor `adminAuth`; keep editor private and separate from dashboard identity.
-- Configure Nginx routes and local-vs-TLS deployment profiles; expose only intended ports.
-- Add secret validation, dependency reconnect expectations, and a startup smoke-test script.
-
-**Verification**
-- Start and stop from clean state; verify readiness and health transitions.
-- Verify broker ACLs with allowed and denied clients; verify database and editor are not publicly exposed.
-- Confirm missing secrets produce clear failures and volumes preserve expected data.
+- Resolve the recorded deviations in [SPEC.md §13](./SPEC.md) (D1–D6) with the maintainer. Update SPEC/DESIGN wording, or schedule rework for any that are rejected.
+- Run the full release gate on a clean host:
+  1. `make bootstrap` and `make demo`
+  2. `make test-all`
+  3. `make smoke`
+  4. `make e2e`
+  5. `FACTORYOS_RUN_RESTORE_TEST=1 make e2e`
+  6. `make demo-tour`
+- Run failure and recovery drills from [docs/operations.md](./docs/operations.md): stop and restart TimescaleDB, Mosquitto, each EdgeX service, and Node-RED while the simulator runs, and record the observed recovery times.
+- Verify EdgeX Application Service store-and-forward across an app-service restart while the broker is down.
 
 **Exit gate**
-- Reproducible local stack with healthy core services, restricted ports, and documented configuration.
+- Every deviation is accepted or has a scheduled rework item.
+- The release gate and recovery drills pass on a clean checkout, with results recorded in the release notes.
 
-## Phase 2 — Data contracts and database foundation
+## Phase B — Automated browser and accessibility testing
 
 **Work**
-- Define versioned telemetry, heartbeat, command, state, alarm, and automation-event schemas.
-- Implement versioned database migrations and seed roles/machine configuration.
-- Create users/sessions, machines/devices/sensors, telemetry hypertable, alarms/transitions, machine events, maintenance, production/energy records, audit logs, automation rules, and automation execution records.
-- Add stable source event IDs, idempotency constraints, query indexes, hourly aggregate, and configurable retention/compression policies.
-- Define backup/restore and migration rollback/forward policy.
-
-**Verification**
-- Apply migrations repeatedly or through migration versioning on a clean database.
-- Test constraints, foreign keys, duplicate event handling, representative bounded queries, aggregate refresh, retention/compression configuration, and backup restore.
+- Add browser end-to-end tests (headless Chromium over the DevTools protocol, reusing `scripts/screenshots.mjs` plumbing). Cover sign-in, every page's loading/empty/stale/error/permission-denied states, command confirmation and the tracker, alarm acknowledge/resolve, and Simple ↔ Flow round trips.
+- Run an accessibility audit (keyboard-only operation of the flow canvas, focus order, contrast, screen-reader labels, and the 200 % zoom/tablet layout). Fix issues in place.
+- Add dashboard JavaScript linting (ESLint, pinned) to `make test-all`.
 
 **Exit gate**
-- Schema and migrations support all required use cases without direct browser/database access.
+- Browser tests run in CI against `make demo`. There are no critical accessibility findings, and lint is clean.
 
-## Phase 3 — Simulator and MQTT contracts
+## Phase C — Observability and capacity
 
 **Work**
-- Implement simulator configuration, signal generation, machine state transitions, ten machine definitions, and six runtime profiles.
-- Implement MQTT reconnect, QoS 1 publishing, per-machine liveness, graceful shutdown, and stable IDs.
-- Implement command validation and immediate ACK followed by correlated completion/failure.
-- Add deterministic profile/seed support and signal relationships (load, temperature, vibration, energy).
-
-**Verification**
-- Contract-test all published messages; verify each machine's expected measurements and units.
-- Test invalid transitions, duplicate command delivery, broker outage/reconnect, sensor disconnection, profile changes, and graceful shutdown.
+- Expose Prometheus metrics: ingest rate/lag/rejections, deferred-queue depth, alarm transitions, automation executions by status, command latency (ACK and completion), SSE client count, and DB pool usage. Scrape them only from the internal network.
+- Add load tests with configurable machine count and interval. Find the sustained ingest rate and SSE fan-out limit, and set resource limits and queue bounds from the measurements.
+- Document retention and compression sizing per sample rate.
 
 **Exit gate**
-- Ten machines produce valid telemetry and state/heartbeat streams; commands only alter simulator state and produce correlated outcomes.
+- Capacity numbers are documented with the test harness. Alerts are defined for queue saturation, export staleness, and executor failure rates.
 
-## Phase 4 — EdgeX provisioning and normalized export
+## Phase D — Security hardening for shared deployments
 
 **Work**
-- Implement and validate device profiles and stable mapping for M001–M010.
-- Configure MQTT Device Service and provisioning for the pinned EdgeX release.
-- Implement explicit schema-validating ingress and normalization adapters around the EdgeX MQTT Device Service/Application Service contracts without changing the public telemetry schema.
-- Confirm raw simulator payload to EdgeX resource/event conversion and normalized FactoryOS event output.
-- Configure Application Service/export pipeline to an isolated EdgeX export topic; retain distinct identities for ingress, device service, export, and normalization.
-- Add retry/queueing configuration, failure metrics/logs, and deployment documentation, including persistence and duplicate-delivery limits.
-
-**Verification**
-- Integration test from simulator publisher through Core Data to normalized output.
-- Test malformed input, unknown device, duplicate data, EdgeX restart, and downstream broker/database outage behavior.
+- Enable MQTT TLS between services, and run EdgeX secure mode with its secret store; keep simulator-only ACLs.
+- Integrate an external secret source (Docker secrets or a vault) in place of `.env` for production profiles.
+- Add optional OIDC sign-in mapped to FactoryOS roles; local accounts stay as break-glass.
+- Run a threat-model review and an external dependency/image vulnerability scan in CI. Pin image digests.
 
 **Exit gate**
-- Every configured machine traverses the EdgeX boundary and emits the documented normalized event contract.
+- The production profile starts with no plaintext secrets in Compose environment variables, and security review findings are closed or accepted.
 
-## Phase 5 — Node-RED ingestion, persistence, and query APIs
+## Phase E — Product extensions (simulation scope)
 
 **Work**
-- Build clear flow tabs/subflows for normalized telemetry validation, persistence, projections, and health.
-- Persist telemetry idempotently; derive energy/production records only from defined source semantics.
-- Implement bounded historical/aggregate APIs with parameterized SQL and schema validation.
-- Add authenticated realtime fan-out and reconnect/resync behavior; keep MQTT credentials server-side.
-- Add structured logs and correlation IDs across incoming event, database write, and API update.
-
-**Verification**
-- Test valid/invalid payloads, duplicate event IDs, database outage/recovery, query limits, API validation/authorization, and realtime reconnect/resync.
+- Add a configurable factory model (machine count, areas, sensors) with migration-safe registry updates. Generate EdgeX provisioning from the same configuration.
+- Add shift calendar configuration in the UI, plus OEE (availability × performance × quality) from existing counters with documented semantics.
+- Add notification channels (email/webhook) as allowlisted automation actions, with rate limits and an audit trail.
+- Add a rule template library and rule import/export, validated against `automation-rule.schema.json`.
 
 **Exit gate**
-- Normalized data is queryable, duplicate-safe, and visible through an authenticated data endpoint with freshness/quality intact.
-
-## Phase 6 — Identity, RBAC, and audit foundation
-
-**Work**
-- Implement bcrypt login, PostgreSQL-backed sessions, logout/invalidation, CSRF protection, secure cookie options, and login rate limits.
-- Protect HTTP and Socket.IO/WebSocket handshakes; enforce permission checks in server-side handlers.
-- Define permission matrix for Administrator, Engineer, and Operator.
-- Audit authentication, role changes, protected mutations, threshold changes, and command lifecycle.
-- Add user-management APIs and admin-only editor separation.
-
-**Verification**
-- Test login throttling, expired sessions, CSRF, unauthenticated HTTP/socket access, each role's read/write permissions, and permission changes on existing sockets.
-
-**Exit gate**
-- Protected data and mutations are inaccessible without valid server-side authorization; audit events are attributable and secret-free.
-
-## Phase 7 — Dashboard shell and monitoring pages
-
-**Work**
-- Implement responsive app shell, role-aware navigation, demo/simulation banner, shared status components, and page states.
-- Build Overview, Machine Monitoring, Live Telemetry, and System Health pages.
-- Add command submission and outcome display only after identity, permission checks, and command correlation are operational.
-- Add accessible chart/table patterns, freshness handling, and empty/stale/offline states.
-
-**Verification**
-- Test desktop/tablet layouts, keyboard navigation, stale and disconnected streams, permissions, unavailable dependencies, and command timeout/late-result behavior.
-
-**Exit gate**
-- Operators can monitor all machines, distinguish stale data, and safely issue simulator-only commands with truthful outcomes.
-
-## Phase 8 — Alarm lifecycle and management
-
-**Work**
-- Implement configurable per-sensor warning/critical thresholds, hysteresis, cooldown, data-quality handling, stale-device detection, and persisted transitions.
-- Implement alarm notification events and active/history APIs.
-- Build Alarm Management page with acknowledgement, resolution, filters, threshold configuration, and audit linkage.
-
-**Verification**
-- Test threshold crossing, hysteresis recovery, cooldown, duplicate event, bad quality, stale data, manual acknowledgement, recovery, and database/publish failure.
-
-**Exit gate**
-- Alarm state is persistent, explainable, duplicate-safe, and correctly distinguished from acknowledgement.
-
-## Phase 9 — Event-driven automation runtime and editors
-
-**Work**
-- Define the versioned declarative rule schema and validation for trigger, conditions, debounce/delay, graph connections, and allowlisted actions.
-- Implement server-side event evaluation, idempotent execution, concurrency/time limits, cooldown/rate limits, correlation, loop/depth prevention, and durable execution outcomes.
-- Implement draft/validate/test/publish/enable/pause/disable lifecycle and permission/audit rules.
-- Build Rules list and IFTTT-style Simple mode.
-- Build Flow mode with typed trigger/condition/delay/action nodes, explicit edges, graph validation, node configuration, and flow-only compatibility.
-- Implement reversible mode switching for simple-compatible definitions, dry-run with zero side effects, and confirmation for command-capable rules.
-
-**Verification**
-- Contract-test mode conversion; test malformed/disconnected/cyclic graphs, invalid actions, duplicate event delivery, feedback loop attempts, rate limits, dry-run side effects, unauthorized enable/action, and executor failure.
-- Verify execution history accurately reports matched/skipped/succeeded/failed/timed-out steps.
-
-**Exit gate**
-- Both editors safely author the same rule model; simple rules round-trip through flow mode; enabled rules execute server-side with traceable, bounded outcomes.
-
-## Phase 10 — Analytics and operational workflows
-
-**Work**
-- Build Historical Analytics, Energy Monitoring, Production Monitoring, Maintenance, and Device Management pages/APIs.
-- Add server-side aggregation, explicit time zones, unit/source semantics, pagination, and role-restricted mutation operations.
-- Surface EdgeX/device mapping health and profile configuration without exposing privileged internal services.
-
-**Verification**
-- Validate calculations against known fixtures; test missing/partial data, large ranges, pagination, permissions, and stale service status.
-
-**Exit gate**
-- Remaining dashboard pages use documented data semantics and handle missing or partial records without misleading KPIs.
-
-## Phase 11 — Hardening, recovery, and release
-
-**Work**
-- Review authentication/session/CSRF/socket security, MQTT ACLs, Nginx routes/TLS, SQL access, input validation, and automation permissions.
-- Add operational dashboards/logging, bounded retry/backoff, queue limits, resource limits, backup/restore, and recovery runbooks.
-- Document install, upgrades/migrations, MQTT/API contracts, database schema, automation authoring, simulator profiles, and troubleshooting.
-- Run complete clean-deployment and failure-recovery scenarios.
-
-**Verification**
-- Restore a backup into a clean environment; test broker/database/EdgeX/Node-RED restarts and outage recovery.
-- Run lint, unit, contract, integration, and deployment smoke suites; resolve release-blocking failures.
-- Confirm ports, credentials, editor, and simulator-only boundary match deployment profile.
-
-**Exit gate**
-- A documented release can be deployed, validated, operated, and restored without exposing privileged services or misrepresenting simulation/control status.
+- Each extension ships with contract updates, API docs, tests, and demo-scenario coverage.
 
 ## Cross-phase dependencies
 
-- Phase 0 precedes all implementation.
-- Phase 1 establishes infrastructure required by Phases 2–5.
-- Phase 2 contracts are prerequisites for simulator/EdgeX/database integrations and automation persistence.
-- Phase 3 and Phase 4 must both pass before application ingestion is considered end-to-end.
-- Phase 5 and Phase 6 precede dashboard mutations and realtime protected views.
-- Phase 7 and Phase 8 share data/auth foundations; alarm management depends on Phase 8 runtime.
-- Phase 9 depends on contracts, persistence, auth, event ingestion, and audit.
-- Phase 10 depends on application query APIs and role enforcement.
-- Phase 11 validates all prior deliverables and is required before shared deployment.
+- Phase A precedes all others; it fixes the requirements baseline.
+- Phase B depends on Phase A's accepted dashboard technology decision (D1/D2).
+- Phase C informs the resource limits used by Phase D's production profile.
+- Phase D precedes any deployment shared beyond a single trusted host.
+- Phase E items depend on Phases A–C. Notification channels (E) depend on the secret handling from Phase D.

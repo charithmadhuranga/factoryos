@@ -402,3 +402,85 @@ def test_power_meter_accumulates_energy_from_measured_power(factory):
     second = meter.step(3600, timestamp="2026-12-03T01:00:00Z")
     assert second["measurements"]["kwh"]["value"] > first["measurements"]["kwh"]["value"]
 
+
+
+def test_alarm_defaults_are_parsed_and_ordered(factory_config):
+    m001 = next(machine for machine in factory_config.machines if machine.machine_id == "M001")
+    temperature = next(sensor for sensor in m001.sensors if sensor.name == "temperature")
+    assert temperature.alarm is not None
+    assert temperature.alarm.warning_high == 75
+    assert temperature.alarm.critical_high == 90
+    assert temperature.alarm.hysteresis > 0
+    m009 = next(machine for machine in factory_config.machines if machine.machine_id == "M009")
+    voltage = next(sensor for sensor in m009.sensors if sensor.name == "voltage")
+    assert voltage.alarm.critical_low < voltage.alarm.warning_low < voltage.alarm.warning_high
+
+
+def test_misordered_alarm_limits_are_rejected(tmp_path):
+    machines = (SIMULATOR_CONFIG / "machines.yaml").read_text().replace(
+        "warning_high: 75, critical_high: 90", "warning_high: 95, critical_high: 90", 1
+    )
+    (tmp_path / "machines.yaml").write_text(machines)
+    (tmp_path / "factory.yaml").write_text((SIMULATOR_CONFIG / "factory.yaml").read_text())
+    with pytest.raises(ConfigurationError, match="ordered"):
+        load_factory_config(tmp_path / "factory.yaml", tmp_path / "machines.yaml")
+
+
+def test_cnc_production_counters_are_cumulative_and_scrap_bounded(factory):
+    machine = factory.get_machine("M006")
+    previous_produced = 0.0
+    for _ in range(400):
+        event = machine.step(5.0)
+        produced = event["measurements"]["parts_produced"]["value"]
+        scrapped = event["measurements"]["parts_scrapped"]["value"]
+        assert produced >= previous_produced
+        assert 0 <= scrapped <= produced
+        assert event["measurements"]["parts_produced"]["unit"] == "count"
+        previous_produced = produced
+    assert previous_produced > 100
+    machine.transition("STOP")
+    for _ in range(10):
+        stopped_event = machine.step(5.0)
+    assert stopped_event["measurements"]["parts_produced"]["value"] == previous_produced
+
+
+def test_vibration_fault_trips_rotating_machine_and_requires_reset(factory_config):
+    factory = FactorySimulator(
+        factory_config.machines,
+        seed=7,
+        fault_trip_after_sec=30,
+    )
+    factory.set_profile("vibration_fault")
+    factory.tick(20)
+    assert factory.drain_events() == []
+    factory.tick(15)
+    events = factory.drain_events()
+    tripped = {event["machine_id"] for event in events}
+    assert {"M001", "M002", "M006", "M007", "M008"} == tripped
+    assert all(event["reason"] == "VIBRATION_TRIP" for event in events)
+    assert factory.get_machine("M003").state == MachineState.RUNNING
+    machine = factory.get_machine("M001")
+    assert machine.state == MachineState.FAULT
+    assert machine.transition("START") == (False, "INVALID_STATE")
+    assert machine.transition("RESET_FAULT") == (True, "COMPLETED")
+    assert machine.transition("START") == (True, "COMPLETED")
+
+
+def test_state_change_events_validate_against_contract(factory_config, load_contract):
+    validator = load_contract("machine-state.schema.json")
+    factory = FactorySimulator(factory_config.machines, seed=1, fault_trip_after_sec=1)
+    factory.set_profile("vibration_fault")
+    factory.tick(2)
+    events = factory.drain_events()
+    assert events
+    for event in events:
+        validator.validate(event)
+
+
+def test_snapshots_without_new_counters_still_restore(factory):
+    machine = factory.get_machine("M006")
+    snapshot = machine.snapshot()
+    for key in ("fault_timer", "parts_produced", "parts_scrapped", "cycle_progress"):
+        snapshot.pop(key)
+    machine.restore(snapshot)
+    assert machine.parts_produced == 0

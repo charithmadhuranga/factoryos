@@ -39,6 +39,7 @@ class SimulatorRuntime:
             profile=initial_profile,
             seed=seed,
             thermal_time_constant_sec=factory_config.thermal_time_constant_sec,
+            fault_trip_after_sec=factory_config.fault_trip_after_sec,
         )
         self.state_store = SimulatorStateStore(
             STATE_ROOT / "simulator-state.sqlite3"
@@ -91,11 +92,23 @@ class SimulatorRuntime:
                 previous = loop_started
                 with self.simulator_lock:
                     events = self.simulator.tick(elapsed)
+                    state_events = self.simulator.drain_events()
                     self.state_store.save(self.simulator)
                 for event in events:
                     self._publish(
                         f"factory/simulator/machine/{event['machine_id']}/telemetry",
                         event,
+                    )
+                for state_event in state_events:
+                    LOGGER.warning(
+                        "Machine %s changed to %s (%s)",
+                        state_event["machine_id"],
+                        state_event["machine_state"],
+                        state_event["reason"],
+                    )
+                    self._publish(
+                        f"factory/machines/{state_event['machine_id']}/state",
+                        state_event,
                     )
                 self._publish_heartbeats()
                 self._write_health_marker()

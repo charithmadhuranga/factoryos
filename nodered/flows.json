@@ -1,0 +1,565 @@
+[
+    {
+        "id": "fos_broker",
+        "type": "mqtt-broker",
+        "name": "FactoryOS broker (factoryos_app)",
+        "broker": "${MQTT_HOST}",
+        "port": "${MQTT_PORT}",
+        "clientid": "factoryos-nodered",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "30",
+        "cleansession": false,
+        "autoUnsubscribe": false,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "tab_ingest",
+        "type": "tab",
+        "label": "1 · Telemetry ingestion",
+        "disabled": false,
+        "info": "Normalized telemetry from the EdgeX normalizer is validated against contracts/v1/telemetry.schema.json and the provisioned machine mapping, then stored idempotently in TimescaleDB."
+    },
+    {
+        "wires": [],
+        "id": "c_ingest",
+        "type": "comment",
+        "z": "tab_ingest",
+        "name": "EdgeX normalizer → factory/telemetry/{machine_id} (QoS 1, at-least-once)",
+        "info": "Duplicates are dropped on event_id; only first-seen events continue to alarms and automation.",
+        "x": 315,
+        "y": 40
+    },
+    {
+        "wires": [
+            [
+                "ingest"
+            ]
+        ],
+        "id": "in_telemetry",
+        "type": "mqtt in",
+        "z": "tab_ingest",
+        "name": "normalized telemetry",
+        "topic": "factory/telemetry/+",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "fos_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120
+    },
+    {
+        "wires": [
+            [
+                "lo_telemetry"
+            ],
+            [
+                "dbg_rejected"
+            ]
+        ],
+        "id": "ingest",
+        "type": "fos-ingest",
+        "z": "tab_ingest",
+        "name": "validate + persist",
+        "x": 420,
+        "y": 120
+    },
+    {
+        "wires": [],
+        "id": "lo_telemetry",
+        "type": "link out",
+        "z": "tab_ingest",
+        "name": "telemetry events",
+        "mode": "link",
+        "links": [
+            "li_alarm_telemetry",
+            "li_auto_events"
+        ],
+        "x": 645,
+        "y": 100
+    },
+    {
+        "wires": [],
+        "id": "dbg_rejected",
+        "type": "debug",
+        "z": "tab_ingest",
+        "name": "rejected telemetry",
+        "active": true,
+        "tosidebar": false,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload.code",
+        "statusType": "msg",
+        "x": 670,
+        "y": 160
+    },
+    {
+        "id": "tab_alarms",
+        "type": "tab",
+        "label": "2 · Alarm engine",
+        "disabled": false,
+        "info": "Per-sensor thresholds with hysteresis and cooldown, bad-quality and stale-data conditions, and machine faults. Transitions are persisted before they are published."
+    },
+    {
+        "wires": [],
+        "id": "c_alarms",
+        "type": "comment",
+        "z": "tab_alarms",
+        "name": "Persist transition → publish factory/alarms/active + history → automation",
+        "info": "",
+        "x": 319,
+        "y": 40
+    },
+    {
+        "wires": [
+            [
+                "alarms"
+            ]
+        ],
+        "id": "li_alarm_telemetry",
+        "type": "link in",
+        "z": "tab_alarms",
+        "name": "telemetry events",
+        "links": [
+            "lo_telemetry"
+        ],
+        "x": 135,
+        "y": 120
+    },
+    {
+        "wires": [
+            [
+                "alarms"
+            ]
+        ],
+        "id": "li_alarm_state",
+        "type": "link in",
+        "z": "tab_alarms",
+        "name": "machine state",
+        "links": [
+            "lo_state"
+        ],
+        "x": 135,
+        "y": 170
+    },
+    {
+        "wires": [
+            [
+                "alarms"
+            ]
+        ],
+        "id": "inj_stale",
+        "type": "inject",
+        "z": "tab_alarms",
+        "name": "stale-data check (5 s)",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "stale_check",
+        "x": 150,
+        "y": 230
+    },
+    {
+        "wires": [
+            [
+                "out_alarms"
+            ],
+            [
+                "lo_alarm_events"
+            ]
+        ],
+        "id": "alarms",
+        "type": "fos-alarms",
+        "z": "tab_alarms",
+        "name": "alarm engine",
+        "x": 420,
+        "y": 170
+    },
+    {
+        "wires": [],
+        "id": "out_alarms",
+        "type": "mqtt out",
+        "z": "tab_alarms",
+        "name": "factory/alarms/*",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "fos_broker",
+        "x": 690,
+        "y": 140
+    },
+    {
+        "wires": [],
+        "id": "lo_alarm_events",
+        "type": "link out",
+        "z": "tab_alarms",
+        "name": "alarm + offline events",
+        "mode": "link",
+        "links": [
+            "li_auto_events"
+        ],
+        "x": 665,
+        "y": 200
+    },
+    {
+        "id": "tab_commands",
+        "type": "tab",
+        "label": "3 · Commands & machine state",
+        "disabled": false,
+        "info": "Authorized commands from the API and automation are published to the simulator. ACK/COMPLETED/FAILED results are correlated by command_id; ACK is acceptance, not completion."
+    },
+    {
+        "wires": [],
+        "id": "c_commands",
+        "type": "comment",
+        "z": "tab_commands",
+        "name": "Simulator-only control path: API/automation → factory/machines/{id}/command | factory/simulator/profile",
+        "info": "",
+        "x": 432,
+        "y": 40
+    },
+    {
+        "wires": [
+            [
+                "commands"
+            ]
+        ],
+        "id": "in_state",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "machine state + results",
+        "topic": "factory/machines/+/state",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "fos_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120
+    },
+    {
+        "wires": [
+            [
+                "out_commands"
+            ],
+            [
+                "lo_state"
+            ]
+        ],
+        "id": "commands",
+        "type": "fos-commands",
+        "z": "tab_commands",
+        "name": "command mediator",
+        "x": 430,
+        "y": 120
+    },
+    {
+        "wires": [],
+        "id": "out_commands",
+        "type": "mqtt out",
+        "z": "tab_commands",
+        "name": "simulator commands",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "fos_broker",
+        "x": 700,
+        "y": 90
+    },
+    {
+        "wires": [],
+        "id": "lo_state",
+        "type": "link out",
+        "z": "tab_commands",
+        "name": "machine state",
+        "mode": "link",
+        "links": [
+            "li_alarm_state",
+            "li_auto_events"
+        ],
+        "x": 665,
+        "y": 150
+    },
+    {
+        "id": "tab_automation",
+        "type": "tab",
+        "label": "4 · Automation runtime",
+        "disabled": false,
+        "info": "Enabled, published rule versions are evaluated server-side. Execution is idempotent on rule + version + trigger event, rate limited, bounded in concurrency, and loop-protected."
+    },
+    {
+        "wires": [],
+        "id": "c_auto",
+        "type": "comment",
+        "z": "tab_automation",
+        "name": "Trigger → condition → delay → allowlisted action (simulator-only)",
+        "info": "",
+        "x": 289,
+        "y": 40
+    },
+    {
+        "wires": [
+            [
+                "automation"
+            ]
+        ],
+        "id": "li_auto_events",
+        "type": "link in",
+        "z": "tab_automation",
+        "name": "runtime events",
+        "links": [
+            "lo_telemetry",
+            "lo_alarm_events",
+            "lo_state"
+        ],
+        "x": 135,
+        "y": 120
+    },
+    {
+        "wires": [],
+        "id": "automation",
+        "type": "fos-automation",
+        "z": "tab_automation",
+        "name": "automation executor",
+        "x": 390,
+        "y": 120
+    },
+    {
+        "id": "tab_health",
+        "type": "tab",
+        "label": "5 · Health & heartbeats",
+        "disabled": false,
+        "info": "Health comes from dependency checks, per-machine heartbeats, and data freshness, not container state."
+    },
+    {
+        "wires": [],
+        "id": "c_health",
+        "type": "comment",
+        "z": "tab_health",
+        "name": "Heartbeats, MQTT client status, EdgeX pings → factory/system/health/nodered",
+        "info": "",
+        "x": 327,
+        "y": 40
+    },
+    {
+        "wires": [
+            [
+                "health"
+            ]
+        ],
+        "id": "in_heartbeat",
+        "type": "mqtt in",
+        "z": "tab_health",
+        "name": "heartbeats",
+        "topic": "factory/system/heartbeat/#",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "fos_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120
+    },
+    {
+        "wires": [
+            [
+                "health"
+            ]
+        ],
+        "id": "st_mqtt",
+        "type": "status",
+        "z": "tab_health",
+        "name": "MQTT client status",
+        "scope": [
+            "in_telemetry",
+            "in_state",
+            "in_heartbeat",
+            "out_commands",
+            "out_alarms",
+            "out_health"
+        ],
+        "x": 170,
+        "y": 180
+    },
+    {
+        "wires": [
+            [
+                "health"
+            ]
+        ],
+        "id": "inj_health",
+        "type": "inject",
+        "z": "tab_health",
+        "name": "dependency checks (10 s)",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "10",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "health_check",
+        "x": 160,
+        "y": 240
+    },
+    {
+        "wires": [
+            [
+                "out_health"
+            ]
+        ],
+        "id": "health",
+        "type": "fos-health",
+        "z": "tab_health",
+        "name": "health monitor",
+        "x": 430,
+        "y": 180
+    },
+    {
+        "wires": [],
+        "id": "out_health",
+        "type": "mqtt out",
+        "z": "tab_health",
+        "name": "factory/system/health/nodered",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "fos_broker",
+        "x": 690,
+        "y": 180
+    },
+    {
+        "id": "tab_api",
+        "type": "tab",
+        "label": "6 · API & scheduled jobs",
+        "disabled": false,
+        "info": "The dashboard talks only to /api/v1 through Nginx. The Node-RED editor is not proxied."
+    },
+    {
+        "wires": [],
+        "id": "c_api",
+        "type": "comment",
+        "z": "tab_api",
+        "name": "Authenticated REST + realtime stream at /api/v1 (sessions, CSRF, RBAC on every handler)",
+        "info": "Endpoints: auth, overview, machines, telemetry, commands, simulator profile, alarms, alarm config, notifications, automation, energy, production, maintenance, devices, system health, users, audit. See docs/api.md.",
+        "x": 372,
+        "y": 40
+    },
+    {
+        "wires": [],
+        "id": "api",
+        "type": "fos-api",
+        "z": "tab_api",
+        "name": "authenticated API",
+        "x": 170,
+        "y": 110
+    },
+    {
+        "wires": [
+            [
+                "jobs"
+            ]
+        ],
+        "id": "inj_production",
+        "type": "inject",
+        "z": "tab_api",
+        "name": "production rollup (60 s)",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "production",
+        "x": 170,
+        "y": 180
+    },
+    {
+        "wires": [
+            [
+                "jobs"
+            ]
+        ],
+        "id": "inj_housekeeping",
+        "type": "inject",
+        "z": "tab_api",
+        "name": "housekeeping (10 min)",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "housekeeping",
+        "x": 180,
+        "y": 230
+    },
+    {
+        "wires": [],
+        "id": "jobs",
+        "type": "fos-jobs",
+        "z": "tab_api",
+        "name": "scheduled jobs",
+        "x": 440,
+        "y": 200
+    }
+]

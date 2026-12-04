@@ -22,6 +22,9 @@
       "enum": ["RUNNING", "IDLE", "STOPPED", "FAULT", "ESTOP"]
     },
     "command_id": {"type": "string", "format": "uuid"},
+    "reason": {
+      "enum": ["PROFILE_CHANGED", "VIBRATION_TRIP", "COMMAND"]
+    },
     "profile": {
       "enum": [
         "normal",

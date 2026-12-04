@@ -13,6 +13,8 @@ The FactoryOS dashboard is an operator-facing monitoring and simulation console.
 - **Accessible status:** do not rely on color alone. Support keyboard navigation, visible focus, semantic labels, and readable contrast.
 - **Consistent failure behavior:** never show success-shaped fallbacks when the API, broker, or data source is unavailable.
 
+> **Implementation note (1.0):** the dashboard is implemented as a CSP-strict single-page app (`dashboard/`) using Server-Sent Events for realtime updates instead of FlowFuse Dashboard 2.0 and Socket.IO. See SPEC §13 (D1, D2) — pending maintainer decision. The page structure, states, and interaction rules in this document are implemented as written.
+
 ## 2. App shell and navigation
 
 - Persistent left navigation on desktop; collapsible drawer on tablet. Header contains page title, selected factory/area context if applicable, global connection/freshness indicator, active alarm count, and signed-in user menu.

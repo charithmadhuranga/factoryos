@@ -247,3 +247,16 @@ The initial release is acceptable only when:
 12. Backup restoration, broker/database reconnect, and simulator restart are exercised and documented.
 
 Targeted lint, tests, configuration validation, and a clean deployment smoke test are run at each applicable phase. Security-sensitive configuration is reviewed before accepting a shared or production-like deployment.
+
+## 13. Recorded implementation deviations (pending maintainer decision)
+
+The 1.0 implementation departs from this specification in the points below. They are recorded here rather than silently redefining requirements; each needs a maintainer decision to either accept (and update the relevant section) or schedule rework.
+
+| # | Requirement | Implementation | Rationale | Impact if accepted |
+|---|---|---|---|---|
+| D1 | §2: FlowFuse Dashboard 2.0 is the UI framework. | Dashboard is a dependency-free ES-module single-page app in `dashboard/`, served by Nginx; Node-RED serves only the `/api/v1` HTTP API. | Strict CSP (no inline script/style), server-side RBAC on every route, and the automation flow canvas needed full control of rendering and state. Authorization remains server-side, as required. | Update §2/§10 to name the SPA; no API impact. |
+| D2 | §9: authenticate Dashboard Socket.IO/WebSocket handshakes. | Realtime updates use authenticated Server-Sent Events (`GET /api/v1/stream`). The session is re-validated every 10 s; events are filtered by permission; streams close on logout, deactivation, or role change. | One-directional updates suffice (all writes go through the HTTP API with CSRF protection); SSE passes through Nginx without upgrade handling. | Update §9 wording to "realtime stream"; acceptance test 7 applies to the SSE stream. |
+| D3 | §4 machine table: CNC machines report rpm, vibration, temperature. | M006/M007 additionally report cumulative `parts_produced` and `parts_scrapped` counters (unit `count`). | Production KPIs (§10) need a measured source; deriving them in the application would invent data. | Update the §4 table and EdgeX profile documentation. |
+| D4 | §5 machine-state contract. | Optional `reason` field (`PROFILE_CHANGED`, `VIBRATION_TRIP`, `COMMAND`) on state events. | Explains simulator-initiated FAULT transitions in alarms and timelines. Backward compatible (optional). | Note in §5 payloads. |
+| D5 | §8 automation-rule representation. | Versioned contract `contracts/v1/automation-rule.schema.json` (one graph model for both editors). | Required by Phase 0 decision record; Simple mode is a validated subset of the graph. | Reference the contract from §8. |
+| D6 | §4 simulator profiles. | Production scrap rate rises under `heavy_load` (×2), `overheating` (×4) and `vibration_fault` (×8); `vibration_fault` trips machines to FAULT after `fault_trip_after_sec` (default 120 s). | Makes demo scenarios observable end to end. | Note in §4 simulator behavior. |

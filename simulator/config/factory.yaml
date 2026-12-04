@@ -1,3 +1,6 @@
 schema_version: 1
 heartbeat_interval_sec: 5
 thermal_time_constant_sec: 180
+# Rotating machines in the vibration_fault profile trip to FAULT after this many
+# seconds of running, so the RESET_FAULT recovery path can be demonstrated.
+fault_trip_after_sec: 120

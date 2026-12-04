@@ -2,49 +2,171 @@
 .SHELLFLAGS := -eu -c
 
 MOSQUITTO_TEST_IMAGE ?= eclipse-mosquitto:2.0.21
+SCENARIO ?= status
+SERVICE ?=
+PROD := docker compose -f compose.yaml -f compose.prod.yaml
+HTTP_PORT ?= $(shell sed -n 's/^HTTP_PORT=//p' .env 2>/dev/null || true)
+DASHBOARD_URL := http://127.0.0.1:$(or $(HTTP_PORT),8080)
 
-.PHONY: help bootstrap config build up down migrate smoke test test-mqtt \
-	test-simulator-mqtt test-edgex-bridge integration
+.PHONY: help bootstrap bootstrap-upgrade credentials config build up down restart status logs migrate \
+	demo demo-list demo-scenario demo-tour demo-reset demo-stop-simulator demo-start-simulator \
+	screenshots backup restore clean test test-node test-all flows flows-check smoke e2e sql-check prod-config prod-up \
+	test-mqtt test-simulator-mqtt test-edgex-bridge integration
 
 help:
 	@printf '%s\n' \
-		'FactoryOS targets:' \
-		'  make bootstrap             Generate private local development secrets' \
-		'  make config                Validate Compose configuration (.env required)' \
-		'  make build                 Build local simulator and EdgeX bridge images' \
-		'  make up                    Start the Compose stack and wait for readiness' \
-		'  make down                  Stop the stack without deleting persistent data' \
-		'  make migrate               Apply database migrations' \
-		'  make smoke                 Start stack and run infrastructure smoke checks' \
-		'  make test                  Run unit, contract, and configuration tests' \
-		'  make test-mqtt             Run broker authentication/ACL integration test' \
-		'  make test-simulator-mqtt   Run simulator-to-broker integration test' \
-		'  make test-edgex-bridge     Run live EdgeX bridge MQTT integration test' \
-		'  make integration           Run the full Compose smoke integration test'
+		'FactoryOS' \
+		'' \
+		'Demo (simulated factory):' \
+		'  make demo                    Build and start everything with the simulator, then print the logins' \
+		'  make demo-tour               Run the guided scenario tour against the running stack' \
+		'  make demo-scenario SCENARIO=overheating   Run one scenario (see: make demo-list)' \
+		'  make demo-reset              Back to normal profile, restart stopped machines' \
+		'  make credentials             Show the generated local dashboard/editor logins' \
+		'  make screenshots             Capture dashboard and Node-RED screenshots into docs/screenshots' \
+		'' \
+		'Operate:' \
+		'  make bootstrap               Generate a private .env with unique secrets' \
+		'  make bootstrap-upgrade       Add settings introduced since .env was created' \
+		'  make up | down | restart     Start / stop (data kept) / restart the stack' \
+		'  make status                  Service state and application health' \
+		'  make logs [SERVICE=nodered]  Follow logs' \
+		'  make migrate                 Apply database migrations' \
+		'  make backup                  Database backup into ./backups' \
+		'  make restore BACKUP=file CONFIRM=yes   Replace the database from a backup' \
+		'  make prod-config | prod-up   Validate / start with the TLS production overlay' \
+		'' \
+		'Test:' \
+		'  make test                    Python unit, contract, and configuration tests' \
+		'  make test-node               Node-RED application tests and flow check' \
+		'  make test-all                Both of the above' \
+		'  make smoke                   Start the stack and run smoke checks' \
+		'  make e2e                     End-to-end API tests against the running stack' \
+		'  make sql-check               Type-check all runtime SQL against the live schema' \
+		'  make integration             Full Compose integration test' \
+		'  make test-mqtt | test-simulator-mqtt | test-edgex-bridge   Focused broker tests'
+
+# ---------------------------------------------------------------- setup
+.env:
+	python3 scripts/bootstrap-env.py
 
 bootstrap:
 	python3 scripts/bootstrap-env.py
 
+bootstrap-upgrade:
+	python3 scripts/bootstrap-env.py --upgrade
+
+credentials:
+	@test -f .demo-credentials || python3 scripts/bootstrap-env.py --upgrade >/dev/null
+	@cat .demo-credentials
+
 config:
 	./scripts/check-config.sh
 
-build:
+prod-config:
+	$(PROD) config --quiet && echo "Production overlay is valid."
+
+# ---------------------------------------------------------------- run
+build: .env
 	docker compose build
 
-up: config
-	docker compose up -d --wait
+up: .env config
+	docker compose up -d --wait --wait-timeout 300
+
+prod-up: .env
+	$(PROD) up -d --wait --wait-timeout 300
 
 down:
 	docker compose down
 
+restart:
+	docker compose restart $(SERVICE)
+
+status:
+	@docker compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
+	@printf '\nApplication: '
+	@curl -fsS $(DASHBOARD_URL)/api/v1/health/ready || echo "not ready"
+	@echo
+
+logs:
+	docker compose logs -f --tail=200 $(SERVICE)
+
 migrate:
 	./scripts/migrate.sh
+
+# ---------------------------------------------------------------- demo
+demo: .env
+	python3 scripts/bootstrap-env.py --upgrade
+	COMPOSE_PROFILES=simulator docker compose build
+	COMPOSE_PROFILES=simulator docker compose up -d --wait --wait-timeout 300
+	@python3 scripts/demo.py status || true
+	@printf '\n\033[1mFactoryOS is running (simulation).\033[0m\n'
+	@printf '  Dashboard:        %s\n' "$(DASHBOARD_URL)"
+	@printf '  Node-RED editor:  http://127.0.0.1:%s  (loopback only)\n\n' "$$(sed -n 's/^NODERED_PORT=//p' .env | grep . || echo 1880)"
+	@cat .demo-credentials
+	@printf '\nNext: make demo-tour   or   make demo-scenario SCENARIO=overheating\n'
+
+demo-list:
+	@python3 scripts/demo.py list
+
+demo-scenario:
+	python3 scripts/demo.py $(SCENARIO)
+
+demo-tour:
+	python3 scripts/demo.py tour
+
+demo-reset:
+	python3 scripts/demo.py reset
+
+demo-stop-simulator:
+	docker compose stop simulator
+
+demo-start-simulator:
+	COMPOSE_PROFILES=simulator docker compose up -d --wait simulator
+
+screenshots:
+	node scripts/screenshots.mjs
+
+# ---------------------------------------------------------------- data
+backup:
+	./scripts/backup.sh
+
+restore:
+	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=backups/factoryos-<stamp>.dump CONFIRM=yes"; exit 1; }
+	CONFIRM=$(CONFIRM) ./scripts/restore.sh "$(BACKUP)"
+
+clean:
+	@test "$(CONFIRM)" = "yes" || { echo "Deletes all containers AND data volumes. Re-run: make clean CONFIRM=yes"; exit 1; }
+	docker compose --profile simulator down -v --remove-orphans
+
+# ---------------------------------------------------------------- tests
+test:
+	./scripts/run-tests.sh
+
+test-node:
+	cd nodered && npm test
+	cd nodered && node scripts/generate-flows.js --check
+
+test-all: test test-node
+
+flows:
+	cd nodered && node scripts/generate-flows.js
+
+flows-check:
+	cd nodered && node scripts/generate-flows.js --check
 
 smoke:
 	./scripts/smoke-test.sh
 
-test:
-	./scripts/run-tests.sh
+# Type-checks every runtime SQL statement against the migrated schema (PREPARE only, no execution).
+sql-check:
+	@node scripts/sql-check.js | docker compose exec -T timescaledb \
+		sh -c 'psql -q -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' 2>&1 | \
+		awk '/^checking /{label=$$0; sub(/^checking /, "", label); next} \
+		     /ERROR/{print label ": " $$0; failed=1} END{if (failed) exit 1; print "All runtime SQL statements prepare cleanly."}'
+
+e2e:
+	FACTORYOS_RUN_E2E=1 ./scripts/run-tests.sh tests/test_e2e_api.py
 
 test-mqtt:
 	FACTORYOS_RUN_MQTT_INTEGRATION=1 MOSQUITTO_TEST_IMAGE="$(MOSQUITTO_TEST_IMAGE)" \

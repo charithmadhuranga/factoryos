@@ -11,8 +11,8 @@ machines:
     load_factor: 1.0
     sensors:
       - {name: rpm, unit: rpm, nominal: 1450, minimum: 0, maximum: 1800, noise: 2}
-      - {name: temperature, unit: Cel, nominal: 58, minimum: -20, maximum: 125, noise: 0.15}
-      - {name: vibration, unit: mm/s, nominal: 2.4, minimum: 0, maximum: 20, noise: 0.04}
+      - {name: temperature, unit: Cel, nominal: 58, minimum: -20, maximum: 125, noise: 0.15, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
+      - {name: vibration, unit: mm/s, nominal: 2.4, minimum: 0, maximum: 20, noise: 0.04, alarm: {warning_high: 4.5, critical_high: 7.0, hysteresis: 0.3, cooldown_sec: 60}}
   - machine_id: M002
     device_id: conveyor_motor_02
     name: Conveyor Motor 02
@@ -24,8 +24,8 @@ machines:
     load_factor: 1.0
     sensors:
       - {name: rpm, unit: rpm, nominal: 1420, minimum: 0, maximum: 1800, noise: 2}
-      - {name: temperature, unit: Cel, nominal: 56, minimum: -20, maximum: 125, noise: 0.15}
-      - {name: vibration, unit: mm/s, nominal: 2.2, minimum: 0, maximum: 20, noise: 0.04}
+      - {name: temperature, unit: Cel, nominal: 56, minimum: -20, maximum: 125, noise: 0.15, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
+      - {name: vibration, unit: mm/s, nominal: 2.2, minimum: 0, maximum: 20, noise: 0.04, alarm: {warning_high: 4.5, critical_high: 7.0, hysteresis: 0.3, cooldown_sec: 60}}
   - machine_id: M003
     device_id: industrial_pump_01
     name: Industrial Pump 01
@@ -36,9 +36,9 @@ machines:
     thermal_rise: 38
     load_factor: 1.0
     sensors:
-      - {name: pressure, unit: kPa, nominal: 420, minimum: 0, maximum: 650, noise: 1.5}
+      - {name: pressure, unit: kPa, nominal: 420, minimum: 0, maximum: 650, noise: 1.5, alarm: {warning_high: 520, critical_high: 580, hysteresis: 10, cooldown_sec: 60}}
       - {name: flow_rate, unit: L/min, nominal: 180, minimum: 0, maximum: 300, noise: 1.0}
-      - {name: temperature, unit: Cel, nominal: 62, minimum: -20, maximum: 125, noise: 0.2}
+      - {name: temperature, unit: Cel, nominal: 62, minimum: -20, maximum: 125, noise: 0.2, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
   - machine_id: M004
     device_id: industrial_pump_02
     name: Industrial Pump 02
@@ -49,9 +49,9 @@ machines:
     thermal_rise: 36
     load_factor: 1.0
     sensors:
-      - {name: pressure, unit: kPa, nominal: 400, minimum: 0, maximum: 650, noise: 1.5}
+      - {name: pressure, unit: kPa, nominal: 400, minimum: 0, maximum: 650, noise: 1.5, alarm: {warning_high: 520, critical_high: 580, hysteresis: 10, cooldown_sec: 60}}
       - {name: flow_rate, unit: L/min, nominal: 170, minimum: 0, maximum: 300, noise: 1.0}
-      - {name: temperature, unit: Cel, nominal: 60, minimum: -20, maximum: 125, noise: 0.2}
+      - {name: temperature, unit: Cel, nominal: 60, minimum: -20, maximum: 125, noise: 0.2, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
   - machine_id: M005
     device_id: compressor_01
     name: Compressor 01
@@ -62,9 +62,9 @@ machines:
     thermal_rise: 42
     load_factor: 1.0
     sensors:
-      - {name: pressure, unit: kPa, nominal: 760, minimum: 0, maximum: 1200, noise: 2.0}
-      - {name: temperature, unit: Cel, nominal: 70, minimum: -20, maximum: 125, noise: 0.25}
-      - {name: current, unit: A, nominal: 32, minimum: 0, maximum: 100, noise: 0.3}
+      - {name: pressure, unit: kPa, nominal: 760, minimum: 0, maximum: 1200, noise: 2.0, alarm: {warning_high: 950, critical_high: 1050, hysteresis: 15, cooldown_sec: 60}}
+      - {name: temperature, unit: Cel, nominal: 70, minimum: -20, maximum: 125, noise: 0.25, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
+      - {name: current, unit: A, nominal: 32, minimum: 0, maximum: 100, noise: 0.3, alarm: {warning_high: 45, critical_high: 55, hysteresis: 1, cooldown_sec: 60}}
   - machine_id: M006
     device_id: cnc_machine_01
     name: CNC Machine 01
@@ -76,8 +76,11 @@ machines:
     load_factor: 1.0
     sensors:
       - {name: rpm, unit: rpm, nominal: 8200, minimum: 0, maximum: 10000, noise: 5}
-      - {name: vibration, unit: mm/s, nominal: 1.8, minimum: 0, maximum: 20, noise: 0.04}
-      - {name: temperature, unit: Cel, nominal: 68, minimum: -20, maximum: 125, noise: 0.2}
+      - {name: vibration, unit: mm/s, nominal: 1.8, minimum: 0, maximum: 20, noise: 0.04, alarm: {warning_high: 3.5, critical_high: 5.5, hysteresis: 0.3, cooldown_sec: 60}}
+      - {name: temperature, unit: Cel, nominal: 68, minimum: -20, maximum: 125, noise: 0.2, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
+      - {name: parts_produced, unit: count, nominal: 0, minimum: 0, maximum: 1000000000, noise: 0}
+      - {name: parts_scrapped, unit: count, nominal: 0, minimum: 0, maximum: 1000000000, noise: 0}
+    production: {cycle_time_sec: 12, base_scrap_rate: 0.02}
   - machine_id: M007
     device_id: cnc_machine_02
     name: CNC Machine 02
@@ -89,8 +92,11 @@ machines:
     load_factor: 1.0
     sensors:
       - {name: rpm, unit: rpm, nominal: 7800, minimum: 0, maximum: 10000, noise: 5}
-      - {name: vibration, unit: mm/s, nominal: 1.9, minimum: 0, maximum: 20, noise: 0.04}
-      - {name: temperature, unit: Cel, nominal: 66, minimum: -20, maximum: 125, noise: 0.2}
+      - {name: vibration, unit: mm/s, nominal: 1.9, minimum: 0, maximum: 20, noise: 0.04, alarm: {warning_high: 3.5, critical_high: 5.5, hysteresis: 0.3, cooldown_sec: 60}}
+      - {name: temperature, unit: Cel, nominal: 66, minimum: -20, maximum: 125, noise: 0.2, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
+      - {name: parts_produced, unit: count, nominal: 0, minimum: 0, maximum: 1000000000, noise: 0}
+      - {name: parts_scrapped, unit: count, nominal: 0, minimum: 0, maximum: 1000000000, noise: 0}
+    production: {cycle_time_sec: 15, base_scrap_rate: 0.03}
   - machine_id: M008
     device_id: industrial_fan_01
     name: Industrial Fan 01
@@ -102,8 +108,8 @@ machines:
     load_factor: 1.0
     sensors:
       - {name: rpm, unit: rpm, nominal: 1450, minimum: 0, maximum: 1800, noise: 2}
-      - {name: vibration, unit: mm/s, nominal: 1.4, minimum: 0, maximum: 20, noise: 0.03}
-      - {name: temperature, unit: Cel, nominal: 52, minimum: -20, maximum: 125, noise: 0.15}
+      - {name: vibration, unit: mm/s, nominal: 1.4, minimum: 0, maximum: 20, noise: 0.03, alarm: {warning_high: 3.5, critical_high: 5.5, hysteresis: 0.3, cooldown_sec: 60}}
+      - {name: temperature, unit: Cel, nominal: 52, minimum: -20, maximum: 125, noise: 0.15, alarm: {warning_high: 75, critical_high: 90, hysteresis: 3, cooldown_sec: 60}}
   - machine_id: M009
     device_id: power_meter_01
     name: Power Meter 01
@@ -114,11 +120,11 @@ machines:
     thermal_rise: 0
     load_factor: 1.0
     sensors:
-      - {name: voltage, unit: V, nominal: 400, minimum: 0, maximum: 500, noise: 0.5}
-      - {name: current, unit: A, nominal: 30, minimum: 0, maximum: 100, noise: 0.2}
-      - {name: kw, unit: kW, nominal: 18, minimum: 0, maximum: 100, noise: 0.15}
+      - {name: voltage, unit: V, nominal: 400, minimum: 0, maximum: 500, noise: 0.5, alarm: {warning_low: 380, critical_low: 360, warning_high: 420, critical_high: 440, hysteresis: 2, cooldown_sec: 60}}
+      - {name: current, unit: A, nominal: 30, minimum: 0, maximum: 100, noise: 0.2, alarm: {warning_high: 60, critical_high: 80, hysteresis: 2, cooldown_sec: 60}}
+      - {name: kw, unit: kW, nominal: 18, minimum: 0, maximum: 100, noise: 0.15, alarm: {warning_high: 40, critical_high: 60, hysteresis: 1, cooldown_sec: 60}}
       - {name: kwh, unit: kWh, nominal: 0, minimum: 0, maximum: 10000000, noise: 0}
-      - {name: power_factor, unit: ratio, nominal: 0.94, minimum: 0, maximum: 1, noise: 0.002}
+      - {name: power_factor, unit: ratio, nominal: 0.94, minimum: 0, maximum: 1, noise: 0.002, alarm: {warning_low: 0.9, critical_low: 0.85, hysteresis: 0.01, cooldown_sec: 60}}
   - machine_id: M010
     device_id: environmental_unit_01
     name: Environmental Unit
@@ -129,6 +135,6 @@ machines:
     thermal_rise: 3
     load_factor: 1.0
     sensors:
-      - {name: temperature, unit: Cel, nominal: 23, minimum: -20, maximum: 80, noise: 0.1}
-      - {name: humidity, unit: percent, nominal: 48, minimum: 0, maximum: 100, noise: 0.4}
-      - {name: co2, unit: ppm, nominal: 620, minimum: 0, maximum: 5000, noise: 4}
+      - {name: temperature, unit: Cel, nominal: 23, minimum: -20, maximum: 80, noise: 0.1, alarm: {warning_high: 30, critical_high: 35, hysteresis: 0.5, cooldown_sec: 60}}
+      - {name: humidity, unit: percent, nominal: 48, minimum: 0, maximum: 100, noise: 0.4, alarm: {warning_high: 65, critical_high: 75, hysteresis: 2, cooldown_sec: 60}}
+      - {name: co2, unit: ppm, nominal: 620, minimum: 0, maximum: 5000, noise: 4, alarm: {warning_high: 1000, critical_high: 1500, hysteresis: 25, cooldown_sec: 60}}

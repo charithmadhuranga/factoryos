@@ -4,7 +4,6 @@ import hashlib
 import json
 import sqlite3
 import threading
-import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -282,16 +281,7 @@ class CommandProcessor:
                 for machine in machines
             ]
             state_events = [
-                {
-                    "schema_version": 1,
-                    "event_type": "STATE_CHANGED",
-                    "event_id": f"sim-state-{machine.config.machine_id}-{uuid.uuid4().hex}",
-                    "machine_id": machine.config.machine_id,
-                    "machine_state": machine.state.value,
-                    "profile": machine.profile,
-                    "command_id": command_id,
-                    "timestamp": utc_timestamp(),
-                }
+                machine.state_event(reason="PROFILE_CHANGED", command_id=command_id)
                 for machine in machines
                 if previous[machine.config.machine_id]
                 != (machine.state.value, machine.profile)

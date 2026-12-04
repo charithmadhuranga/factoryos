@@ -9,7 +9,7 @@ Use this guide when implementing or reviewing features for FactoryOS, a simulati
 - **Time-series data engineering:** PostgreSQL/TimescaleDB schema/migrations, hypertables, continuous aggregates, retention/compression, idempotent writes, and bounded queries.
 - **Event-driven automation:** Declarative rule schemas, trigger-condition-action evaluation, rule versioning, execution history, dry runs, duplicate suppression, rate limits, and loop prevention.
 - **Industrial dashboard UX:** Realtime status/freshness, alarm comprehension, historical analytics, accessible charts, command confirmation, and resilient states.
-- **Application security and operations:** Session/RBAC enforcement, Socket.IO handshake authorization, CSRF, audit, broker ACLs, secret management, container health, backups, and recovery.
+- **Application security and operations:** Session/RBAC enforcement, realtime-stream (SSE) authorization, CSRF, audit, broker ACLs, secret management, container health, backups, and recovery.
 
 These are areas of practice, not permission to bypass the architecture or safety boundaries. The application is a simulator and demonstration system; all commands and rules must remain simulator-only.
 
@@ -51,7 +51,7 @@ These are areas of practice, not permission to bypass the architecture or safety
 
 ### Dashboard and identity
 
-- Treat the API and authenticated socket as separate protected entry points; test both.
+- Treat the HTTP API and the authenticated realtime stream (`/api/v1/stream`) as separate protected entry points; test both.
 - Enforce permissions in server handlers, not only in navigation or widget visibility.
 - Present freshness, quality, timestamps, and command status. Use text/icon in addition to color.
 - Make stale, disconnected, empty, loading, failure, and access-denied states explicit.

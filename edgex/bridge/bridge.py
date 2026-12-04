@@ -94,7 +94,12 @@ def normalize_edgex_event(
     if len(telemetry_readings) != 1:
         raise EventMappingError("EdgeX event must contain exactly one telemetry reading.")
 
-    event = telemetry_readings[0].get("value")
+    reading = telemetry_readings[0]
+    # EdgeX 4 carries Object readings in ``objectValue``; ``value`` is the
+    # string form used by older services and test fixtures.
+    event = reading.get("objectValue")
+    if event is None:
+        event = reading.get("value")
     if isinstance(event, str):
         try:
             event = json.loads(event)

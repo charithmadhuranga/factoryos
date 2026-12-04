@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/automation-rule.schema.json",
+  "title": "FactoryOS declarative automation rule definition",
+  "description": "One graph model for both editors. Simple mode is the subset: one trigger, a chain of conditions, at most one delay, then one or more actions. Structural rules (connectivity, cycles, type order, per-kind fields) are enforced by the server-side validator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "nodes", "edges"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "nodes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 40,
+      "items": {"$ref": "#/$defs/node"}
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": {"$ref": "#/$defs/node_id"},
+          "to": {"$ref": "#/$defs/node_id"}
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cooldown_sec": {"type": "integer", "minimum": 0, "maximum": 86400},
+        "max_executions_per_minute": {"type": "integer", "minimum": 1, "maximum": 30}
+      }
+    }
+  },
+  "$defs": {
+    "node_id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$"},
+    "machine_scope": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^(\\*|M[0-9]{3})$"}
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": {"type": "number", "minimum": -10000, "maximum": 10000},
+        "y": {"type": "number", "minimum": -10000, "maximum": 10000}
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "config"],
+      "properties": {
+        "id": {"$ref": "#/$defs/node_id"},
+        "type": {"enum": ["trigger", "condition", "delay", "action"]},
+        "kind": {
+          "enum": [
+            "telemetry",
+            "machine_state",
+            "alarm_transition",
+            "offline",
+            "create_notification",
+            "acknowledge_alarm",
+            "write_event",
+            "set_profile",
+            "machine_command"
+          ]
+        },
+        "label": {"type": "string", "maxLength": 80},
+        "position": {"$ref": "#/$defs/position"},
+        "config": {
+          "type": "object",
+          "maxProperties": 12,
+          "properties": {
+            "machine_ids": {"$ref": "#/$defs/machine_scope"},
+            "sensor": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,99}$"},
+            "states": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"enum": ["RUNNING", "IDLE", "STOPPED", "FAULT", "ESTOP"]}
+            },
+            "transitions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"]}
+            },
+            "severities": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"enum": ["INFO", "WARNING", "CRITICAL"]}
+            },
+            "field": {"type": "string", "pattern": "^[a-z_]{1,40}$"},
+            "operator": {"enum": ["eq", "ne", "gt", "gte", "lt", "lte"]},
+            "value": {"type": ["number", "string", "boolean"]},
+            "mode": {"enum": ["duration", "debounce"]},
+            "seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+            "severity": {"enum": ["INFO", "WARNING", "CRITICAL"]},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "message": {"type": "string", "maxLength": 1000},
+            "event_type": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,40}$"},
+            "profile": {
+              "enum": [
+                "normal",
+                "heavy_load",
+                "overheating",
+                "vibration_fault",
+                "sensor_disconnection",
+                "emergency_shutdown"
+              ]
+            },
+            "action": {"enum": ["START", "STOP", "RESET_FAULT"]},
+            "target": {"type": "string", "pattern": "^(trigger|M[0-9]{3})$"}
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,3 +9,7 @@ nodered/data/
 __pycache__/
 .pytest_cache/
 .venv/
+nodered/node_modules/
+.demo-credentials
+backups/
+nginx/tls/*.pem

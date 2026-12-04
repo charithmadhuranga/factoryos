@@ -137,3 +137,49 @@ def test_bootstrap_rejects_non_bcrypt_hash(local_paths, monkeypatch, capsys):
     assert not env_file.exists()
     assert not password_file.exists()
     assert "valid bcrypt hash" in capsys.readouterr().err
+
+
+def test_bootstrap_generates_policy_compliant_logins_and_private_credentials(local_paths, monkeypatch):
+    env_file, _ = local_paths
+    template = bootstrap_env.TEMPLATE
+    template.write_text(
+        template.read_text(encoding="utf-8")
+        + "FACTORYOS_DB_APP_PASSWORD=\nFACTORYOS_ADMIN_USERNAME=admin\nFACTORYOS_ADMIN_PASSWORD=\n"
+        + "FACTORYOS_SEED_DEMO_USERS=true\nFACTORYOS_ENGINEER_PASSWORD=\nFACTORYOS_OPERATOR_PASSWORD=\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        bootstrap_env.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, stdout=BCRYPT_HASH),
+    )
+    assert bootstrap_env.main() == 0
+    env = bootstrap_env.parse_env(env_file.read_text(encoding="utf-8"))
+    for key in ("FACTORYOS_ADMIN_PASSWORD", "FACTORYOS_ENGINEER_PASSWORD", "FACTORYOS_OPERATOR_PASSWORD"):
+        value = env[key]
+        assert len(value) >= 12 and any(c.isdigit() for c in value) and any(c.isalpha() for c in value)
+    assert env["FACTORYOS_DB_APP_PASSWORD"]
+    credentials = env_file.parent / ".demo-credentials"
+    assert os.stat(credentials).st_mode & 0o777 == 0o600
+    text = credentials.read_text(encoding="utf-8")
+    assert f"admin / {env['FACTORYOS_ADMIN_PASSWORD']}" in text
+    assert f"operator / {env['FACTORYOS_OPERATOR_PASSWORD']}" in text
+
+
+def test_upgrade_adds_missing_keys_without_touching_existing_secrets(local_paths):
+    env_file, _ = local_paths
+    env_file.write_text("POSTGRES_PASSWORD=keep-me\nMQTT_APP_PASSWORD=\n", encoding="utf-8")
+    template = bootstrap_env.TEMPLATE
+    template.write_text(
+        template.read_text(encoding="utf-8") + "# app login\nFACTORYOS_DB_APP_PASSWORD=\nCOMPOSE_PROFILES=simulator\n",
+        encoding="utf-8",
+    )
+    assert bootstrap_env.main(["--upgrade"]) == 0
+    env = bootstrap_env.parse_env(env_file.read_text(encoding="utf-8"))
+    assert env["POSTGRES_PASSWORD"] == "keep-me"
+    assert env["MQTT_APP_PASSWORD"], "empty secrets are filled"
+    assert env["FACTORYOS_DB_APP_PASSWORD"]
+    assert env["COMPOSE_PROFILES"] == "simulator"
+    assert os.stat(env_file).st_mode & 0o777 == 0o600
+    assert bootstrap_env.main(["--upgrade"]) == 0
+    assert bootstrap_env.parse_env(env_file.read_text(encoding="utf-8")) == env, "upgrade is idempotent"

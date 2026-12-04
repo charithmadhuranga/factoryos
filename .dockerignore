@@ -11,3 +11,8 @@ tests
 mosquitto/data
 mosquitto/log
 nodered/data
+nodered/node_modules
+.demo-credentials
+backups
+docs/screenshots
+assets

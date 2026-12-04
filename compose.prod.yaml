@@ -1,0 +1,27 @@
+# Production overlay: TLS at Nginx, secure cookies, no published editor port,
+# no demo accounts. Use with:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+# Provide a certificate in ${TLS_CERT_DIR:-./nginx/tls}: fullchain.pem and privkey.pem.
+# The simulator stays available as the testing/demonstration data source; remove
+# "simulator" from COMPOSE_PROFILES when real (simulation-only) edge data is not wanted.
+services:
+  nodered:
+    ports: !reset []
+    # No published editor port in production, so no editor network either.
+    networks: !override
+      - backend
+    environment:
+      COOKIE_SECURE: "true"
+      FACTORYOS_SEED_DEMO_USERS: "false"
+      NODERED_DISABLE_EDITOR: ${NODERED_DISABLE_EDITOR:-true}
+      FACTORYOS_LOG_LEVEL: ${FACTORYOS_LOG_LEVEL:-info}
+
+  nginx:
+    ports: !override
+      - "${HTTP_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${HTTPS_BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./dashboard:/usr/share/nginx/html:ro
+      - ${TLS_CERT_DIR:-./nginx/tls}:/etc/nginx/tls:ro

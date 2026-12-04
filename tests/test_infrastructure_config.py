@@ -55,17 +55,25 @@ def test_compose_uses_pinned_images_healthchecks_and_private_data_services():
 
     assert services["mosquitto"]["image"] == "eclipse-mosquitto:2.0.21"
     assert services["timescaledb"]["image"] == "timescale/timescaledb:2.17.2-pg16"
-    assert services["nodered"]["image"] == "nodered/node-red:4.0.9"
+    assert services["nodered"]["image"] == "factoryos/nodered:${FACTORYOS_VERSION:-1.0.0}"
+    assert services["nodered"]["build"]["dockerfile"] == "nodered/Dockerfile"
+    nodered_dockerfile = (ROOT / "nodered/Dockerfile").read_text()
+    assert "FROM nodered/node-red:4.0.9" in nodered_dockerfile
+    assert "npm ci --omit=dev" in nodered_dockerfile
     assert services["nginx"]["image"] == "nginx:1.27.5-alpine"
+    assert services["db-migrate"]["image"] == "timescale/timescaledb:2.17.2-pg16"
+    assert services["db-migrate"]["restart"] == "no"
     for service in ("mosquitto", "timescaledb", "nodered", "nginx", "edgex-database"):
         assert services[service].get("healthcheck")
         assert services[service].get("restart") == "unless-stopped"
 
     assert "ports" not in services["mosquitto"]
     assert "ports" not in services["timescaledb"]
-    assert services["nodered"]["ports"] == ["${NODERED_BIND_ADDRESS:-127.0.0.1}:1880:1880"]
+    assert services["nodered"]["ports"] == ["${NODERED_BIND_ADDRESS:-127.0.0.1}:${NODERED_PORT:-1880}:1880"]
     assert services["nginx"]["ports"] == ["${HTTP_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"]
     assert "ports" not in services["simulator"]
+    # The simulator is the testing/demonstration data source, enabled by profile.
+    assert services["simulator"]["profiles"] == ["simulator"]
     assert services["simulator"]["build"]["context"] == "."
     assert services["simulator"]["depends_on"]["mosquitto"]["condition"] == "service_healthy"
     assert services["simulator"]["environment"]["MQTT_USERNAME"] == "factoryos_simulator"
@@ -144,19 +152,69 @@ def test_compose_uses_pinned_images_healthchecks_and_private_data_services():
         "edgex_normalizer"
     )
     assert compose["networks"]["backend"]["internal"] is True
-    assert set(services["nodered"]["depends_on"]) == {"mosquitto", "timescaledb"}
+    assert set(services["nodered"]["depends_on"]) == {"mosquitto", "timescaledb", "db-migrate"}
+    assert services["nodered"]["depends_on"]["db-migrate"]["condition"] == "service_completed_successfully"
+    # Nginx reaches the application on the private network; the backend stays internal.
+    assert set(services["nginx"]["networks"]) == {"frontend", "backend"}
+    # Ports cannot be published from internal-only networks: the editor network
+    # exists for the loopback editor port and is attached to Node-RED alone.
+    assert set(services["nodered"]["networks"]) == {"backend", "editor"}
+    assert [name for name, s in services.items() if "editor" in s.get("networks", [])] == ["nodered"]
+    assert not compose["networks"]["editor"]
+    assert "./dashboard:/usr/share/nginx/html:ro" in services["nginx"]["volumes"]
+    for name, service in services.items():
+        assert service.get("logging", {}).get("driver") == "json-file", name
+
+
+def test_production_overlay_enables_tls_secure_cookies_and_hides_the_editor():
+    overlay_text = (ROOT / "compose.prod.yaml").read_text()
+    overlay = yaml.safe_load(overlay_text.replace("!reset", "").replace("!override", ""))
+    nodered = overlay["services"]["nodered"]
+    assert "ports: !reset []" in overlay_text
+    assert nodered["networks"] == ["backend"] and "networks: !override" in overlay_text
+    assert nodered["environment"]["COOKIE_SECURE"] == "true"
+    assert nodered["environment"]["FACTORYOS_SEED_DEMO_USERS"] == "false"
+    tls = (ROOT / "nginx/tls.conf").read_text()
+    assert "listen 443 ssl" in tls and "Strict-Transport-Security" in tls
+    assert "return 301 https://" in tls
+
+
+def test_nginx_proxies_only_the_application_api_with_security_headers():
+    snippet = (ROOT / "nginx/snippets/factoryos.conf").read_text()
+    assert re.findall(r"location\s+(?:=\s+)?(/\S*)\s*\{", snippet) == ["/healthz", "/api/v1/stream", "/api/", "/"]
+    assert "proxy_buffering off" in snippet
+    assert "Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self'" in snippet
+    assert "X-Frame-Options \"DENY\"" in snippet
+    assert "unsafe-inline" not in snippet and "unsafe-eval" not in snippet
+
+
+def test_edgex_services_receive_database_credentials_in_non_secure_mode():
+    services = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]
+    password = "${EDGEX_POSTGRES_PASSWORD:?Set EDGEX_POSTGRES_PASSWORD in .env}"
+
+    bootstrapper = services["edgex-config-bootstrapper"]
+    assert "--overwrite" in bootstrapper["command"]
+    env = bootstrapper["environment"]
+    assert env["ALL_SERVICES_WRITABLE_INSECURESECRETS_DB_SECRETDATA_PASSWORD"] == password
+    for name in ("edgex-core-keeper", "edgex-core-metadata", "edgex-core-data"):
+        env = services[name]["environment"]
+        assert env["WRITABLE_INSECURESECRETS_DB_SECRETDATA_PASSWORD"] == password
+        assert "DATABASE_PASSWORD" not in env
 
 
 def test_compose_requires_credentials_and_keeps_editor_out_of_proxy():
     compose_text = (ROOT / "compose.yaml").read_text()
     settings_text = (ROOT / "nodered/settings.js").read_text()
-    proxy_text = (ROOT / "nginx/default.conf").read_text()
+    proxy_text = (ROOT / "nginx/default.conf").read_text() + (ROOT / "nginx/snippets/factoryos.conf").read_text()
 
     assert "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}" in compose_text
     assert "${MQTT_APP_PASSWORD:?Set MQTT_APP_PASSWORD in .env}" in compose_text
     assert "NODERED_ADMIN_HASH" in settings_text
     assert "adminAuth" in settings_text
-    assert "1880" not in proxy_text
+    # Only httpNodeRoot (/api) is proxied; editor admin routes live at the root of port 1880.
+    assert "proxy_pass $factoryos_app;" in proxy_text
+    assert "location /api/" in proxy_text
+    assert "/flows" not in proxy_text and "/red" not in proxy_text
     assert "127.0.0.1" in compose_text
 
 
@@ -181,6 +239,7 @@ def test_compose_interpolates_with_complete_local_configuration():
         "NODERED_BIND_ADDRESS": "127.0.0.1",
         "HTTP_BIND_ADDRESS": "127.0.0.1",
         "HTTP_PORT": "8080",
+        "FACTORYOS_DB_APP_PASSWORD": "test-app-db-password",
     }
 
     with TemporaryDirectory() as directory:
@@ -227,6 +286,10 @@ def test_environment_example_contains_no_populated_secrets():
         "SESSION_SECRET",
         "NODERED_CREDENTIAL_SECRET",
         "NODERED_ADMIN_HASH",
+        "FACTORYOS_DB_APP_PASSWORD",
+        "FACTORYOS_ADMIN_PASSWORD",
+        "FACTORYOS_ENGINEER_PASSWORD",
+        "FACTORYOS_OPERATOR_PASSWORD",
     ):
         assert entries[key] == ""
 
@@ -310,8 +373,22 @@ def test_shell_entrypoints_have_valid_syntax():
         ROOT / "scripts/migrate.sh",
         ROOT / "scripts/run-tests.sh",
         ROOT / "scripts/smoke-test.sh",
+        ROOT / "scripts/backup.sh",
+        ROOT / "scripts/restore.sh",
+        ROOT / "scripts/demo.py",
+        ROOT / "database/migrate.sh",
     ):
         if path.suffix == ".py":
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             continue
         subprocess.run(["sh", "-n", str(path)], check=True)
+
+
+def test_nodered_image_loads_the_versioned_application_flows():
+    dockerfile = (ROOT / "nodered/Dockerfile").read_text()
+    settings = (ROOT / "nodered/settings.js").read_text()
+
+    # The base entrypoint appends $FLOWS to red.js, overriding settings.flowFile.
+    assert 'FLOWS=""' in dockerfile
+    assert "COPY nodered/flows.json ./flows/flows.json" in dockerfile
+    assert "${appRoot}/flows/flows.json" in settings

@@ -1,0 +1,27 @@
+{
+  "name": "factoryos-nodered-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FactoryOS application services hosted in Node-RED: ingestion, alarms, commands, automation, health, and the authenticated API.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "flows": "node scripts/generate-flows.js"
+  },
+  "node-red": {
+    "nodes": {
+      "factoryos": "nodes/factoryos.js"
+    }
+  },
+  "dependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "bcryptjs": "2.4.3",
+    "express": "4.21.2",
+    "js-yaml": "4.1.0",
+    "pg": "8.13.1"
+  }
+}

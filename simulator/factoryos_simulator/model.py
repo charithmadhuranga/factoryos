@@ -40,6 +40,7 @@ class MachineSimulator:
         seed: int | None = None,
         boot_id: str | None = None,
         thermal_time_constant_sec: float = 180.0,
+        fault_trip_after_sec: float | None = None,
     ) -> None:
         self.config = config
         self.profile = validate_profile(profile)
@@ -52,6 +53,12 @@ class MachineSimulator:
         self.boot_id = boot_id or uuid.uuid4().hex
         self.rng = random.Random(seed)
         self.thermal_time_constant_sec = thermal_time_constant_sec
+        self.fault_trip_after_sec = fault_trip_after_sec
+        self.fault_timer = 0.0
+        self.parts_produced = 0
+        self.parts_scrapped = 0
+        self.cycle_progress = 0.0
+        self.pending_events: list[dict[str, Any]] = []
 
     def set_profile(self, profile: str) -> None:
         self.profile = validate_profile(profile)
@@ -93,6 +100,10 @@ class MachineSimulator:
             "temperature": self.temperature,
             "energy_kwh": self.energy_kwh,
             "sequence": self.sequence,
+            "fault_timer": self.fault_timer,
+            "parts_produced": self.parts_produced,
+            "parts_scrapped": self.parts_scrapped,
+            "cycle_progress": self.cycle_progress,
         }
 
     def restore(self, snapshot: dict[str, Any]) -> None:
@@ -104,9 +115,21 @@ class MachineSimulator:
             temperature = float(snapshot["temperature"])
             energy_kwh = float(snapshot["energy_kwh"])
             sequence = int(snapshot["sequence"])
+            # Counters added after the first release default to zero for older snapshots.
+            fault_timer = float(snapshot.get("fault_timer", 0.0))
+            parts_produced = int(snapshot.get("parts_produced", 0))
+            parts_scrapped = int(snapshot.get("parts_scrapped", 0))
+            cycle_progress = float(snapshot.get("cycle_progress", 0.0))
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"Invalid persisted state for {self.config.machine_id}.") from error
-        numeric_values = (operating_hours, speed_fraction, temperature, energy_kwh)
+        numeric_values = (
+            operating_hours,
+            speed_fraction,
+            temperature,
+            energy_kwh,
+            fault_timer,
+            cycle_progress,
+        )
         if not all(math.isfinite(value) for value in numeric_values):
             raise ValueError(f"Non-finite persisted state for {self.config.machine_id}.")
         if (
@@ -114,6 +137,9 @@ class MachineSimulator:
             or not 0 <= speed_fraction <= 1
             or energy_kwh < 0
             or sequence < 0
+            or fault_timer < 0
+            or not 0 <= cycle_progress < 1
+            or not 0 <= parts_scrapped <= parts_produced
         ):
             raise ValueError(f"Out-of-range persisted state for {self.config.machine_id}.")
         temperature_sensors = [
@@ -132,11 +158,68 @@ class MachineSimulator:
         self.temperature = temperature
         self.energy_kwh = energy_kwh
         self.sequence = sequence
+        self.fault_timer = fault_timer
+        self.parts_produced = parts_produced
+        self.parts_scrapped = parts_scrapped
+        self.cycle_progress = cycle_progress
+
+    def drain_events(self) -> list[dict[str, Any]]:
+        events, self.pending_events = self.pending_events, []
+        return events
+
+    def state_event(self, *, reason: str, command_id: str | None = None) -> dict[str, Any]:
+        event: dict[str, Any] = {
+            "schema_version": 1,
+            "event_type": "STATE_CHANGED",
+            "event_id": f"sim-state-{self.config.machine_id}-{uuid.uuid4().hex}",
+            "machine_id": self.config.machine_id,
+            "machine_state": self.state.value,
+            "profile": self.profile,
+            "reason": reason,
+            "timestamp": utc_timestamp(),
+        }
+        if command_id is not None:
+            event["command_id"] = command_id
+        return event
+
+    def _update_fault_trip(self, elapsed_seconds: float) -> None:
+        has_vibration = any(sensor.name == "vibration" for sensor in self.config.sensors)
+        if (
+            self.fault_trip_after_sec is None
+            or not has_vibration
+            or self.profile != SimulatorProfile.VIBRATION_FAULT
+            or self.state != MachineState.RUNNING
+        ):
+            self.fault_timer = 0.0
+            return
+        self.fault_timer += elapsed_seconds
+        if self.fault_timer >= self.fault_trip_after_sec:
+            self.fault_timer = 0.0
+            self.state = MachineState.FAULT
+            self.pending_events.append(self.state_event(reason="VIBRATION_TRIP"))
+
+    def _update_production(self, elapsed_seconds: float) -> None:
+        production = self.config.production
+        if production is None or self.state != MachineState.RUNNING:
+            return
+        scrap_multiplier = {
+            SimulatorProfile.HEAVY_LOAD: 2.0,
+            SimulatorProfile.OVERHEATING: 4.0,
+            SimulatorProfile.VIBRATION_FAULT: 8.0,
+        }.get(self.profile, 1.0)
+        scrap_rate = min(0.95, production.base_scrap_rate * scrap_multiplier)
+        self.cycle_progress += self.speed_fraction * elapsed_seconds / production.cycle_time_sec
+        while self.cycle_progress >= 1.0:
+            self.cycle_progress -= 1.0
+            self.parts_produced += 1
+            if self.rng.random() < scrap_rate:
+                self.parts_scrapped += 1
 
     def step(self, elapsed_seconds: float, *, timestamp: str | None = None) -> dict[str, Any]:
         if elapsed_seconds <= 0 or not float("-inf") < elapsed_seconds < float("inf"):
             raise ValueError("elapsed_seconds must be finite and greater than zero.")
 
+        self._update_fault_trip(elapsed_seconds)
         profile = self.profile
         running = self.state == MachineState.RUNNING
         if running:
@@ -203,6 +286,11 @@ class MachineSimulator:
                 value = sensor.nominal
             elif name == "power_factor":
                 value = sensor.nominal - (0.03 if profile == "heavy_load" and running else 0.0)
+            elif name in ("parts_produced", "parts_scrapped"):
+                if name == "parts_produced":
+                    self._update_production(elapsed_seconds)
+                raw_values[name] = float(getattr(self, name))
+                continue
             else:
                 value = sensor.nominal
 
@@ -251,6 +339,7 @@ class FactorySimulator:
         profile: str = "normal",
         seed: int | None = None,
         thermal_time_constant_sec: float = 180.0,
+        fault_trip_after_sec: float | None = None,
     ) -> None:
         validate_profile(profile)
         self.profile = profile
@@ -260,6 +349,7 @@ class FactorySimulator:
                 profile=profile,
                 seed=None if seed is None else seed + index,
                 thermal_time_constant_sec=thermal_time_constant_sec,
+                fault_trip_after_sec=fault_trip_after_sec,
             )
             for index, machine in enumerate(machines)
         }
@@ -272,6 +362,12 @@ class FactorySimulator:
 
     def tick(self, elapsed_seconds: float) -> list[dict[str, Any]]:
         return [machine.step(elapsed_seconds) for machine in self.machines.values()]
+
+    def drain_events(self) -> list[dict[str, Any]]:
+        events: list[dict[str, Any]] = []
+        for machine in self.machines.values():
+            events.extend(machine.drain_events())
+        return events
 
     def heartbeats(self) -> list[dict[str, Any]]:
         return [machine.heartbeat() for machine in self.machines.values()]
