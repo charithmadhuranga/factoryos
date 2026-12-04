@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.nodered-admin-password
+mosquitto/data/
+mosquitto/log/
+nodered/data/
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.venv/

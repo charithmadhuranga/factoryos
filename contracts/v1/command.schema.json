@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/command.schema.json",
+  "title": "FactoryOS simulator command",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command_id",
+    "machine_id",
+    "action",
+    "params",
+    "issued_by",
+    "issued_at"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command_id": {"type": "string", "format": "uuid"},
+    "machine_id": {"type": "string", "pattern": "^M[0-9]{3}$"},
+    "action": {"enum": ["START", "STOP", "RESET_FAULT", "SET_PROFILE"]},
+    "params": {"type": "object"},
+    "issued_by": {"type": "string", "minLength": 1, "maxLength": 100},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"action": {"const": "SET_PROFILE"}}},
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["profile"],
+            "properties": {
+              "profile": {
+                "enum": [
+                  "normal",
+                  "heavy_load",
+                  "overheating",
+                  "vibration_fault",
+                  "sensor_disconnection",
+                  "emergency_shutdown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {"enum": ["START", "STOP", "RESET_FAULT"]}
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "maxProperties": 0
+          }
+        }
+      }
+    }
+  ]
+}

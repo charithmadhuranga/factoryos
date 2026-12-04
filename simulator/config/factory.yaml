@@ -1,0 +1,3 @@
+schema_version: 1
+heartbeat_interval_sec: 5
+thermal_time_constant_sec: 180

@@ -1,0 +1,5 @@
+jsonschema==4.23.0
+paho-mqtt==2.1.0
+pglast==7.25
+PyYAML==6.0.2
+pytest==8.3.5

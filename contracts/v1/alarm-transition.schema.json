@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/alarm-transition.schema.json",
+  "title": "FactoryOS alarm transition event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "alarm_id",
+    "machine_id",
+    "transition",
+    "severity",
+    "message",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "alarm_id": {"type": "string", "format": "uuid"},
+    "machine_id": {"type": "string", "pattern": "^M[0-9]{3}$"},
+    "sensor_id": {"type": ["string", "null"], "maxLength": 100},
+    "transition": {"enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"]},
+    "severity": {"enum": ["INFO", "WARNING", "CRITICAL"]},
+    "message": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "value_recorded": {"type": ["number", "null"]},
+    "occurred_by": {"type": ["string", "null"], "maxLength": 100},
+    "timestamp": {"type": "string", "format": "date-time"}
+  }
+}

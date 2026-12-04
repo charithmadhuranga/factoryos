@@ -1,0 +1,373 @@
+name: ${COMPOSE_PROJECT_NAME:-factoryos}
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.21
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?Set MQTT_SIMULATOR_PASSWORD in .env}
+      MQTT_EDGEX_INGRESS_PASSWORD: ${MQTT_EDGEX_INGRESS_PASSWORD:?Set MQTT_EDGEX_INGRESS_PASSWORD in .env}
+      MQTT_EDGEX_DEVICE_PASSWORD: ${MQTT_EDGEX_DEVICE_PASSWORD:?Set MQTT_EDGEX_DEVICE_PASSWORD in .env}
+      MQTT_EDGEX_EXPORT_PASSWORD: ${MQTT_EDGEX_EXPORT_PASSWORD:?Set MQTT_EDGEX_EXPORT_PASSWORD in .env}
+      MQTT_EDGEX_NORMALIZER_PASSWORD: ${MQTT_EDGEX_NORMALIZER_PASSWORD:?Set MQTT_EDGEX_NORMALIZER_PASSWORD in .env}
+      MQTT_APP_PASSWORD: ${MQTT_APP_PASSWORD:?Set MQTT_APP_PASSWORD in .env}
+    volumes:
+      - mosquitto_data:/mosquitto/data
+      - ./mosquitto/config:/mosquitto/config:ro
+    networks:
+      - backend
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mosquitto_pub -h 127.0.0.1 -p 1883 -u factoryos_app -P "$${MQTT_APP_PASSWORD}" -t factory/system/healthcheck -m ok -q 0
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    init: true
+
+  timescaledb:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    init: true
+
+  nodered:
+    image: nodered/node-red:4.0.9
+    environment:
+      NODERED_ADMIN_USER: ${NODERED_ADMIN_USER:?Set NODERED_ADMIN_USER in .env}
+      NODERED_ADMIN_HASH: ${NODERED_ADMIN_HASH:?Set NODERED_ADMIN_HASH in .env}
+      NODERED_CREDENTIAL_SECRET: ${NODERED_CREDENTIAL_SECRET:?Set NODERED_CREDENTIAL_SECRET in .env}
+      TZ: UTC
+    ports:
+      - "${NODERED_BIND_ADDRESS:-127.0.0.1}:1880:1880"
+    volumes:
+      - nodered_data:/data
+      - ./nodered/settings.js:/data/settings.js:ro
+    networks:
+      - backend
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:1880/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+    init: true
+
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    environment:
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_USERNAME: factoryos_simulator
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?Set MQTT_SIMULATOR_PASSWORD in .env}
+      SIMULATOR_PROFILE: ${SIMULATOR_PROFILE:-normal}
+      SIMULATOR_INTERVAL_MS: ${SIMULATOR_INTERVAL_MS:-2000}
+      SIMULATOR_SEED: ${SIMULATOR_SEED:-}
+      SIMULATOR_STATE_DIR: /state
+      TZ: UTC
+    volumes:
+      - simulator_state:/state
+    networks:
+      - backend
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,pathlib,time; p=pathlib.Path('/state/last-tick'); limit=max(10.0,float(os.environ.get('SIMULATOR_INTERVAL_MS','2000'))/1000*3); raise SystemExit(0 if p.exists() and time.time()-p.stat().st_mtime < limit else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    init: true
+
+  edgex-messagebus:
+    image: eclipse-mosquitto:2.0.22
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    volumes:
+      - ./edgex/messagebus/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - edgex_messagebus_data:/mosquitto/data
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-database:
+    image: postgres:16.3-alpine
+    environment:
+      POSTGRES_DB: edgex_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${EDGEX_POSTGRES_PASSWORD:?Set EDGEX_POSTGRES_PASSWORD in .env}
+    volumes:
+      - edgex_database_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    init: true
+
+  edgex-core-keeper:
+    image: edgexfoundry/core-keeper:${EDGEX_VERSION:-4.0.2}
+    environment:
+      DATABASE_HOST: edgex-database
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: ${EDGEX_POSTGRES_PASSWORD:?Set EDGEX_POSTGRES_PASSWORD in .env}
+      EDGEX_SECURITY_SECRET_STORE: "false"
+      MESSAGEBUS_HOST: edgex-messagebus
+      MESSAGEBUS_PORT: 1883
+      MESSAGEBUS_PROTOCOL: tcp
+      MESSAGEBUS_TYPE: mqtt
+      MESSAGEBUS_AUTHMODE: none
+      MESSAGEBUS_SECRETNAME: ""
+      SERVICE_HOST: edgex-core-keeper
+    depends_on:
+      edgex-database:
+        condition: service_healthy
+      edgex-messagebus:
+        condition: service_started
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-config-bootstrapper:
+    image: edgexfoundry/core-common-config-bootstrapper:${EDGEX_VERSION:-4.0.2}
+    command: ["/core-common-config-bootstrapper", "--registry", "-cp=keeper.http://edgex-core-keeper:59890"]
+    environment:
+      ALL_SERVICES_DATABASE_HOST: edgex-database
+      ALL_SERVICES_MESSAGEBUS_HOST: edgex-messagebus
+      ALL_SERVICES_MESSAGEBUS_PORT: 1883
+      ALL_SERVICES_MESSAGEBUS_PROTOCOL: tcp
+      ALL_SERVICES_MESSAGEBUS_TYPE: mqtt
+      ALL_SERVICES_REGISTRY_HOST: edgex-core-keeper
+      APP_SERVICES_CLIENTS_CORE_METADATA_HOST: edgex-core-metadata
+      DEVICE_SERVICES_CLIENTS_CORE_METADATA_HOST: edgex-core-metadata
+      EDGEX_SECURITY_SECRET_STORE: "false"
+    depends_on:
+      edgex-core-keeper:
+        condition: service_started
+    networks:
+      - backend
+    restart: on-failure
+    init: true
+
+  edgex-core-metadata:
+    image: edgexfoundry/core-metadata:${EDGEX_VERSION:-4.0.2}
+    command: ["--registry", "-cp=keeper.http://edgex-core-keeper:59890"]
+    environment:
+      DATABASE_HOST: edgex-database
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: ${EDGEX_POSTGRES_PASSWORD:?Set EDGEX_POSTGRES_PASSWORD in .env}
+      EDGEX_SECURITY_SECRET_STORE: "false"
+      SERVICE_HOST: edgex-core-metadata
+    depends_on:
+      edgex-core-keeper:
+        condition: service_started
+      edgex-config-bootstrapper:
+        condition: service_started
+      edgex-database:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-core-data:
+    image: edgexfoundry/core-data:${EDGEX_VERSION:-4.0.2}
+    command: ["--registry", "-cp=keeper.http://edgex-core-keeper:59890"]
+    environment:
+      DATABASE_HOST: edgex-database
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: ${EDGEX_POSTGRES_PASSWORD:?Set EDGEX_POSTGRES_PASSWORD in .env}
+      EDGEX_SECURITY_SECRET_STORE: "false"
+      SERVICE_HOST: edgex-core-data
+    depends_on:
+      edgex-core-keeper:
+        condition: service_started
+      edgex-config-bootstrapper:
+        condition: service_started
+      edgex-database:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-device-mqtt:
+    image: edgexfoundry/device-mqtt:${EDGEX_VERSION:-4.0.2}
+    command: ["--registry", "-cp=keeper.http://edgex-core-keeper:59890"]
+    environment:
+      EDGEX_SECURITY_SECRET_STORE: "false"
+      MQTTBROKERINFO_HOST: mosquitto
+      MQTTBROKERINFO_PORT: 1883
+      MQTTBROKERINFO_QOS: 1
+      MQTTBROKERINFO_AUTHMODE: usernamepassword
+      MQTTBROKERINFO_CREDENTIALSNAME: credentials
+      MQTTBROKERINFO_INCOMINGTOPIC: factory/edgex/incoming/#
+      MQTTBROKERINFO_RESPONSETOPIC: factory/edgex/command/response/#
+      WRITABLE_INSECURESECRETS_MQTT_SECRETDATA_USERNAME: edgex_device_mqtt
+      WRITABLE_INSECURESECRETS_MQTT_SECRETDATA_PASSWORD: ${MQTT_EDGEX_DEVICE_PASSWORD:?Set MQTT_EDGEX_DEVICE_PASSWORD in .env}
+      DEVICE_PROFILESDIR: /res/profiles
+      DEVICE_DEVICESDIR: /res/devices
+      SERVICE_HOST: edgex-device-mqtt
+    volumes:
+      - ./edgex/device-service/configuration.yaml:/res/configuration.yaml:ro
+      - ./edgex/device-service/profiles:/res/profiles:ro
+      - ./edgex/device-service/devices:/res/devices:ro
+    depends_on:
+      edgex-core-data:
+        condition: service_started
+      edgex-core-metadata:
+        condition: service_started
+      edgex-config-bootstrapper:
+        condition: service_started
+      mosquitto:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-app-mqtt-export:
+    image: edgexfoundry/app-service-configurable:${EDGEX_VERSION:-4.0.2}
+    command: ["--registry", "-cp=keeper.http://edgex-core-keeper:59890"]
+    environment:
+      EDGEX_PROFILE: mqtt-export
+      EDGEX_SECURITY_SECRET_STORE: "false"
+      SERVICE_HOST: edgex-app-mqtt-export
+      WRITABLE_LOGLEVEL: INFO
+      WRITABLE_STOREFORWARD_ENABLED: "true"
+      WRITABLE_PIPELINE_EXECUTIONORDER: Transform,MQTTExport
+      WRITABLE_PIPELINE_FUNCTIONS_FILTERBYPROFILENAME_PARAMETERS_PROFILENAMES: FactoryOS-Machine
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_BROKERADDRESS: tcp://mosquitto:1883
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_TOPIC: factory/edgex/export
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_QOS: "1"
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_AUTHMODE: usernamepassword
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_SECRETNAME: mqtt
+      WRITABLE_PIPELINE_FUNCTIONS_MQTTEXPORT_PARAMETERS_PERSISTONERROR: "true"
+      WRITABLE_INSECURESECRETS_MQTT_SECRETDATA_USERNAME: edgex_export
+      WRITABLE_INSECURESECRETS_MQTT_SECRETDATA_PASSWORD: ${MQTT_EDGEX_EXPORT_PASSWORD:?Set MQTT_EDGEX_EXPORT_PASSWORD in .env}
+    volumes:
+      - ./edgex/app-service/configuration.yaml:/res/mqtt-export/configuration.yaml:ro
+    depends_on:
+      edgex-core-metadata:
+        condition: service_started
+      edgex-config-bootstrapper:
+        condition: service_started
+      mosquitto:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-ingress-bridge:
+    build:
+      context: .
+      dockerfile: edgex/bridge/Dockerfile
+    environment:
+      BRIDGE_MODE: ingress
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USERNAME: edgex_ingress
+      MQTT_PASSWORD: ${MQTT_EDGEX_INGRESS_PASSWORD:?Set MQTT_EDGEX_INGRESS_PASSWORD in .env}
+      TZ: UTC
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  edgex-normalizer:
+    build:
+      context: .
+      dockerfile: edgex/bridge/Dockerfile
+    environment:
+      BRIDGE_MODE: normalize
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USERNAME: edgex_normalizer
+      MQTT_PASSWORD: ${MQTT_EDGEX_NORMALIZER_PASSWORD:?Set MQTT_EDGEX_NORMALIZER_PASSWORD in .env}
+      TZ: UTC
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      edgex-app-mqtt-export:
+        condition: service_started
+    networks:
+      - backend
+    restart: unless-stopped
+    init: true
+
+  nginx:
+    image: nginx:1.27.5-alpine
+    ports:
+      - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    init: true
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  mosquitto_data:
+  timescaledb_data:
+  nodered_data:
+  simulator_state:
+  edgex_messagebus_data:
+  edgex_database_data:

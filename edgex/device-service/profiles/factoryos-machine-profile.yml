@@ -1,0 +1,15 @@
+name: FactoryOS-Machine
+manufacturer: FactoryOS
+model: Simulator-v1
+labels:
+  - factoryos
+  - simulator
+description: Read-only profile carrying a validated FactoryOS telemetry event.
+deviceResources:
+  - name: telemetry
+    description: Original versioned FactoryOS telemetry event.
+    isHidden: false
+    properties:
+      valueType: Object
+      readWrite: R
+      mediaType: application/json

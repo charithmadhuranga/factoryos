@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/automation-event.schema.json",
+  "title": "FactoryOS automation execution event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "rule_id",
+    "rule_version",
+    "trigger_event_id",
+    "status",
+    "started_at"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "rule_id": {"type": "string", "format": "uuid"},
+    "rule_version": {"type": "integer", "minimum": 1},
+    "trigger_event_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "correlation_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "status": {
+      "enum": ["MATCHED", "SKIPPED", "SUCCEEDED", "FAILED", "TIMED_OUT"]
+    },
+    "started_at": {"type": "string", "format": "date-time"},
+    "completed_at": {"type": ["string", "null"], "format": "date-time"},
+    "summary": {"type": "string", "maxLength": 1000},
+    "error_code": {"type": "string", "maxLength": 100}
+  }
+}

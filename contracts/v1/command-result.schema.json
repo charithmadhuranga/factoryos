@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/command-result.schema.json",
+  "title": "FactoryOS simulator command acknowledgement or result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command_id",
+    "machine_id",
+    "status",
+    "machine_state",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command_id": {"type": "string", "format": "uuid"},
+    "machine_id": {"type": "string", "pattern": "^M[0-9]{3}$"},
+    "status": {"enum": ["ACK", "COMPLETED", "FAILED"]},
+    "machine_state": {
+      "enum": ["RUNNING", "IDLE", "STOPPED", "FAULT", "ESTOP"]
+    },
+    "timestamp": {"type": "string", "format": "date-time"},
+    "reason_code": {"type": "string", "maxLength": 100},
+    "profile": {
+      "enum": [
+        "normal",
+        "heavy_load",
+        "overheating",
+        "vibration_fault",
+        "sensor_disconnection",
+        "emergency_shutdown"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "FAILED"}}},
+      "then": {"required": ["reason_code"]}
+    }
+  ]
+}

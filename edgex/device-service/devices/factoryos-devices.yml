@@ -1,0 +1,71 @@
+deviceList:
+  - name: conveyor_motor_01
+    profileName: FactoryOS-Machine
+    description: Conveyor Motor 01 simulator device (M001)
+    labels: [factoryos, simulator, M001]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/conveyor_motor_01
+  - name: conveyor_motor_02
+    profileName: FactoryOS-Machine
+    description: Conveyor Motor 02 simulator device (M002)
+    labels: [factoryos, simulator, M002]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/conveyor_motor_02
+  - name: industrial_pump_01
+    profileName: FactoryOS-Machine
+    description: Industrial Pump 01 simulator device (M003)
+    labels: [factoryos, simulator, M003]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/industrial_pump_01
+  - name: industrial_pump_02
+    profileName: FactoryOS-Machine
+    description: Industrial Pump 02 simulator device (M004)
+    labels: [factoryos, simulator, M004]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/industrial_pump_02
+  - name: compressor_01
+    profileName: FactoryOS-Machine
+    description: Compressor 01 simulator device (M005)
+    labels: [factoryos, simulator, M005]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/compressor_01
+  - name: cnc_machine_01
+    profileName: FactoryOS-Machine
+    description: CNC Machine 01 simulator device (M006)
+    labels: [factoryos, simulator, M006]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/cnc_machine_01
+  - name: cnc_machine_02
+    profileName: FactoryOS-Machine
+    description: CNC Machine 02 simulator device (M007)
+    labels: [factoryos, simulator, M007]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/cnc_machine_02
+  - name: industrial_fan_01
+    profileName: FactoryOS-Machine
+    description: Industrial Fan 01 simulator device (M008)
+    labels: [factoryos, simulator, M008]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/industrial_fan_01
+  - name: power_meter_01
+    profileName: FactoryOS-Machine
+    description: Power Meter 01 simulator device (M009)
+    labels: [factoryos, simulator, M009]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/power_meter_01
+  - name: environmental_unit_01
+    profileName: FactoryOS-Machine
+    description: Environmental Unit simulator device (M010)
+    labels: [factoryos, simulator, M010]
+    protocols:
+      mqtt:
+        CommandTopic: factory/edgex/command/environmental_unit_01

@@ -1,0 +1,32 @@
+user factoryos_simulator
+topic write factory/simulator/machine/+/telemetry
+topic write factory/machines/+/state
+topic write factory/system/heartbeat/#
+topic read factory/machines/+/command
+topic read factory/simulator/profile
+
+user edgex_ingress
+topic read factory/simulator/machine/+/telemetry
+topic write factory/edgex/incoming/+/telemetry
+
+user edgex_device_mqtt
+topic read factory/edgex/incoming/+/telemetry
+
+user edgex_export
+topic write factory/edgex/export
+
+user edgex_normalizer
+topic read factory/edgex/export
+topic write factory/telemetry/+
+
+user factoryos_app
+topic read factory/telemetry/+
+topic read factory/machines/+/state
+topic read factory/system/heartbeat/#
+topic read factory/system/health/#
+topic read factory/alarms/#
+topic write factory/machines/+/command
+topic write factory/alarms/#
+topic write factory/simulator/profile
+topic write factory/system/health/#
+topic write factory/system/healthcheck

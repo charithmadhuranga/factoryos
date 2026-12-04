@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/heartbeat.schema.json",
+  "title": "FactoryOS component or machine heartbeat",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "timestamp", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "source": {"type": "string", "minLength": 1, "maxLength": 100},
+    "machine_id": {"type": "string", "pattern": "^M[0-9]{3}$"},
+    "service_name": {"type": "string", "minLength": 1, "maxLength": 100},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["HEALTHY", "DEGRADED", "UNHEALTHY"]},
+    "details": {"type": "object"}
+  },
+  "oneOf": [
+    {"required": ["machine_id"], "not": {"required": ["service_name"]}},
+    {"required": ["service_name"], "not": {"required": ["machine_id"]}}
+  ]
+}

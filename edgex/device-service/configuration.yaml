@@ -1,0 +1,39 @@
+Writable:
+  LogLevel: INFO
+  InsecureSecrets:
+    MQTT:
+      SecretName: credentials
+      SecretData:
+        username: ""
+        password: ""
+
+Service:
+  Host: device-mqtt
+  Port: 59982
+  StartupMsg: FactoryOS EdgeX MQTT Device Service
+
+MessageBus:
+  Optional:
+    ClientId: factoryos-device-mqtt
+
+Device:
+  ProfilesDir: /res/profiles
+  DevicesDir: /res/devices
+
+MQTTBrokerInfo:
+  Schema: tcp
+  Host: mosquitto
+  Port: 1883
+  Qos: 1
+  KeepAlive: 60
+  ClientId: factoryos-edgex-device-mqtt
+  CredentialsRetryTime: 30
+  CredentialsRetryWait: 1
+  ConnEstablishingRetry: 10
+  ConnRetryWaitTime: 5
+  AuthMode: usernamepassword
+  CredentialsName: credentials
+  IncomingTopic: factory/edgex/incoming/#
+  ResponseTopic: factory/edgex/command/response/#
+  Writable:
+    ResponseFetchInterval: 500

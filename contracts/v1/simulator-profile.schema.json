@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryos.local/contracts/v1/simulator-profile.schema.json",
+  "title": "FactoryOS simulator profile control",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command_id",
+    "profile",
+    "issued_by",
+    "issued_at"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command_id": {"type": "string", "format": "uuid"},
+    "profile": {
+      "enum": [
+        "normal",
+        "heavy_load",
+        "overheating",
+        "vibration_fault",
+        "sensor_disconnection",
+        "emergency_shutdown"
+      ]
+    },
+    "issued_by": {"type": "string", "minLength": 1, "maxLength": 100},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"}
+  }
+}

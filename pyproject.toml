@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "simulator"]
+addopts = "-ra"
+markers = [
+    "integration: requires a running Docker Compose stack",
+]

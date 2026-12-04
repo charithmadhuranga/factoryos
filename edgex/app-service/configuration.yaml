@@ -1,0 +1,42 @@
+Writable:
+  LogLevel: INFO
+  StoreAndForward:
+    Enabled: true
+  Pipeline:
+    ExecutionOrder: Transform, MQTTExport
+    Functions:
+      FilterByProfileName:
+        Parameters:
+          ProfileNames: FactoryOS-Machine
+          FilterOut: "false"
+      Transform:
+        Parameters:
+          Type: json
+      MQTTExport:
+        Parameters:
+          BrokerAddress: tcp://mosquitto:1883
+          Topic: factory/edgex/export
+          SecretName: mqtt
+          ClientId: factoryos-edgex-export
+          QOS: "1"
+          AutoReconnect: "true"
+          AuthMode: usernamepassword
+          PersistOnError: "true"
+          Retain: "false"
+          PreConnect: "true"
+
+  InsecureSecrets:
+    mqtt:
+      SecretName: mqtt
+      SecretData:
+        username: ""
+        password: ""
+
+Service:
+  Host: app-mqtt-export
+  Port: 59703
+  StartupMsg: FactoryOS EdgeX MQTT export
+
+MessageBus:
+  Optional:
+    ClientId: factoryos-app-mqtt-export
