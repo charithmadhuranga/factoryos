@@ -1,0 +1,9 @@
+{
+  "name": "factoryos-tutorial",
+  "private": true,
+  "description": "Screen-demo recorder for the FactoryOS tutorial video",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.55.0"
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "product": "FactoryOS",
+  "slug": "factoryos-demo",
+  "tagline": "Industrial edge monitoring and automation, with a built-in factory simulator and an ESP32 device simulator",
+  "recording": {
+    "baseURL": "http://127.0.0.1:8080/",
+    "width": 1920,
+    "height": 1080,
+    "deviceScaleFactor": 1.25,
+    "colorScheme": "dark",
+    "pace": 1.0
+  },
+  "intro": {
+    "eyebrow": "Project demo",
+    "title": "FactoryOS",
+    "subtitle": "Simulator → MQTT → EdgeX → Node-RED → dashboard",
+    "duration": 4.8
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Factory overview",
+      "subtitle": "Ten machines, live over server-sent events",
+      "start": "/#/overview",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "commands",
+      "title": "Machine commands",
+      "subtitle": "Requested, acknowledged, completed",
+      "start": "/#/machines/M002",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "esp32",
+      "title": "A real ESP32 node",
+      "subtitle": "Firmware publishes M001 over MQTT",
+      "start": "/#/machines/M001",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "title": "Live telemetry",
+      "subtitle": "Normalized readings with quality",
+      "start": "/#/live",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "subtitle": "TimescaleDB trends and CSV export",
+      "start": "/#/analytics",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "alarms",
+      "title": "Alarms",
+      "subtitle": "Overheating scenario, end to end",
+      "start": "/#/overview",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "automation",
+      "title": "Automation",
+      "subtitle": "Validated rules with a safe dry run",
+      "start": "/#/automation",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Energy and production",
+      "subtitle": "Meters, parts and yield",
+      "start": "/#/energy",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "title": "EdgeX and system health",
+      "subtitle": "Devices, services, rejected data",
+      "start": "/#/devices",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "nodered",
+      "title": "Node-RED flows",
+      "subtitle": "Where application processing lives",
+      "start": "http://127.0.0.1:1880/",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "title": "Users and audit",
+      "subtitle": "Role-based access, every action logged",
+      "start": "/#/users",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    }
+  ],
+  "outro": {
+    "title": "Thank you for watching!",
+    "subtitle": "Subscribe to Proto Vision Lab on YouTube",
+    "lines": [
+      "Turn on notifications for more videos",
+      "GitHub link in the description"
+    ],
+    "duration": 6.0
+  }
+}

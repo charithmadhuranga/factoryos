@@ -1,0 +1,32 @@
+# Toolchain
+.venv/
+node_modules/
+package-lock.json
+# Generated media (rebuild with the commands in README.md)
+demo/recordings/
+demo/recordings-mobile/
+demo/manim_build/
+demo/parts/
+# demo/final: version only the final demo clip (shorts are versioned in shorts/)
+demo/final/*
+!demo/final/factoryos-demo.mp4
+!demo/final/chapters.txt
+demo/review/
+/manim_build/
+/build/
+/parts/
+/final/
+schedule.json
+sync.json
+# Narration audio is supplied per take, not versioned
+narration/*.mp3
+__pycache__/
+# Thumbnail: keep source + final PNG, not the extracted frames
+demo/thumbnail/overview.png
+demo/thumbnail/nodered.png
+
+# Shorts: the per-platform clips and covers in shorts/<platform>/ are versioned;
+# the intermediate work files are not.
+demo/short/
+shorts/cover/cover.png
+demo/short.*.json

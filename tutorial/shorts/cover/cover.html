@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FactoryOS short cover</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    font-family: "Noto Sans Display", "Noto Sans", sans-serif; color: #fff; position: relative;
+    background:
+      radial-gradient(900px 700px at 50% 52%, rgba(45, 212, 191, 0.30), transparent 62%),
+      radial-gradient(700px 600px at 0% 100%, rgba(248, 113, 113, 0.20), transparent 60%),
+      linear-gradient(160deg, #070d18 0%, #0b1424 55%, #0a1a24 100%);
+  }
+  .grid { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(45,212,191,.07) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(45,212,191,.07) 1px, transparent 1px);
+    background-size: 45px 45px;
+    mask-image: radial-gradient(900px 900px at 50% 50%, #000 30%, transparent 80%); }
+  /* Everything that matters sits in the centre 1080x1440 (y 240-1680): the
+     3:4 crop profile grids show. */
+  .top { position: absolute; top: 300px; left: 0; right: 0; text-align: center; }
+  .tag { display: inline-block; background: #fbbf24; color: #0b1220; font-weight: 900;
+    font-size: 40px; letter-spacing: 2px; padding: 6px 22px; border-radius: 10px;
+    transform: rotate(-2deg); box-shadow: 0 10px 28px rgba(251,191,36,.35); }
+  h1 { margin-top: 26px; font-weight: 900; text-transform: uppercase; line-height: .9;
+    text-shadow: 0 8px 0 rgba(0,0,0,.55), 0 0 40px rgba(0,0,0,.6); }
+  h1 .l1 { display: block; font-size: 84px; letter-spacing: -1px; color: #e7eef8; }
+  h1 .accent { display: block; font-size: 150px; letter-spacing: -3px; color: #2dd4bf; }
+  h1 .l3 { display: block; font-size: 110px; letter-spacing: -2px; }
+  /* the dashboard's mobile layout at the E-stop moment (recordings-mobile/esp32) */
+  .card { position: absolute; left: 90px; top: 860px; width: 900px; height: 570px;
+    border-radius: 22px; border: 4px solid rgba(94,234,212,.9);
+    background: url(estop-mobile.png) no-repeat; background-size: 100% 100%;
+    transform: rotate(-1.5deg);
+    box-shadow: 0 0 0 10px rgba(45,212,191,.12), 0 0 90px rgba(45,212,191,.45),
+                0 40px 90px rgba(0,0,0,.7); }
+  .stack { position: absolute; top: 1480px; left: 0; right: 0; display: flex;
+    justify-content: center; gap: 14px; }
+  .pill { font-weight: 800; font-size: 36px; padding: 6px 20px; border-radius: 999px;
+    background: rgba(11,18,32,.85); border: 4px solid currentColor;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .esp { color: #f87171; } .edgex { color: #a78bfa; } .nr { color: #fb7185; } .mqtt { color: #60a5fa; }
+  .brand { position: absolute; top: 1580px; left: 0; right: 0; display: flex;
+    justify-content: center; align-items: center; gap: 16px; font-weight: 800; font-size: 44px;
+    text-shadow: 0 3px 12px rgba(0,0,0,.8); }
+  .brand img { width: 62px; height: 62px; }
+  .brand span { color: #9aabc4; font-weight: 600; font-size: 34px; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="top">
+    <div class="tag">100% OPEN SOURCE</div>
+    <h1><span class="l1">I built an</span><span class="accent">Industrial Edge</span><span class="l3">Platform</span></h1>
+  </div>
+  <div class="card" role="img" aria-label="FactoryOS mobile dashboard: Conveyor Motor 01 in E-stop"></div>
+  <div class="stack">
+    <span class="pill esp">ESP32</span><span class="pill edgex">EdgeX</span>
+    <span class="pill nr">Node-RED</span><span class="pill mqtt">MQTT</span>
+  </div>
+  <div class="brand"><img src="logo.svg" alt="">FactoryOS <span>· monitoring + automation</span></div>
+</body>
+</html>

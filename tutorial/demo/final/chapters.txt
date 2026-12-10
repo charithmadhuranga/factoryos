@@ -1,0 +1,13 @@
+0:00 Intro
+0:04 Factory overview
+0:26 Machine commands
+0:46 A real ESP32 node
+1:12 Live telemetry
+1:30 Analytics
+1:47 Alarms
+2:12 Automation
+2:38 Energy and production
+2:54 EdgeX and system health
+3:08 Node-RED flows
+3:23 Users and audit
+3:39 Wrap-up

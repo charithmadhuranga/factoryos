@@ -1,0 +1,16 @@
+CAPTION (paste into TikTok; links in captions aren't clickable, so the repo goes in your bio):
+A real ESP32 hits E-STOP, and my dashboard catches it live ⚡ Then I reset the fault remotely.
+
+FactoryOS is my open source industrial edge monitoring and automation platform, with a built-in factory simulator and an ESP32 device simulator. It runs MQTT → EdgeX → Node-RED → TimescaleDB, and it's simulation only.
+
+Code is on GitHub (link in bio) 🔗 Follow Proto Vision Lab for more builds.
+
+Music: Bensound.com/royalty-free-music
+License code: RBCKZ06H2D9UJNXE
+Artist: : Benjamin Tissot
+
+#esp32 #edgexfoundry #nodered #mqtt #industry40 #edgecomputing #opensource #coding #techtok #engineering
+
+BIO LINK: https://github.com/charithmadhuranga/factoryos
+
+COVER: factoryos-tiktok-cover.png (Select cover → Upload image)

@@ -1,0 +1,53 @@
+I Built an Industrial Edge Platform (EdgeX + Node-RED + ESP32)
+
+FactoryOS is an open source industrial edge monitoring and automation platform, with a built-in factory simulator and an ESP32 device simulator. It runs entirely on one laptop with Docker Compose. In this demo, ten simulated machines and an ESP32 board running the device simulator firmware send live data through MQTT, EdgeX Foundry and Node-RED into TimescaleDB and a realtime web dashboard.
+
+Everything you see is live. The ESP32 device simulator is PlatformIO firmware written with the Arduino framework. It publishes over MQTT using the same contract as the factory simulator and reports its own local E-stop. The machine is then recovered remotely from the dashboard. FactoryOS is simulation only: it never controls real equipment.
+
+What you'll see:
+
+• Factory overview with live KPIs, machines grouped by production area, and an activity feed
+• Machine commands with a full lifecycle: requested → published → acknowledged → completed (an ACK is not completion)
+• The ESP32 device simulator on a real board: local E-stop, then remote Reset fault and Start, each confirmed by the board
+• Live telemetry with quality flags, filtering, and pause/resume
+• Analytics on TimescaleDB: historical trends, aggregation, and CSV export
+• Alarms from an overheating scenario: acknowledge and resolve, plus thresholds as configuration
+• Automation without arbitrary code: versioned rules in Simple and Flow modes, with a safe dry run
+• Energy and production: power, kWh per interval, good parts, scrap and yield
+• EdgeX devices and system health across every service
+• Node-RED flows for ingestion, alarms, commands and automation
+• Role-based access control and an append-only audit log
+
+Chapters:
+0:00 Intro
+0:12 Factory overview
+0:34 Machine commands
+0:54 A real ESP32 node
+1:20 Live telemetry
+1:38 Analytics
+1:55 Alarms
+2:20 Automation
+2:46 Energy and production
+3:02 EdgeX and system health
+3:16 Node-RED flows
+3:31 Users and audit
+3:47 Wrap-up
+
+Tech stack:
+Eclipse Mosquitto (MQTT, QoS 1) · EdgeX Foundry 4.0 · Node-RED · TimescaleDB (PostgreSQL 16) · Nginx · Server-sent events · Python simulator · ESP32 + PlatformIO + Arduino
+
+Try it yourself:
+git clone https://github.com/charithmadhuranga/factoryos
+make demo          # simulated factory
+make esp32-demo    # add a real ESP32 board
+
+Source code: https://github.com/charithmadhuranga/factoryos
+
+If you enjoyed this, subscribe to Proto Vision Lab and turn on notifications (🔔) for more videos.
+Thank you for watching!
+
+Music: Bensound.com/free-music-for-videos
+License code: T247Z6LO8ATI9ZRV
+Artist: Indie Box
+
+#IndustrialEdge #EdgeComputing #EdgeXFoundry #NodeRED #MQTT #ESP32 #TimescaleDB #PlatformIO #OpenSource #Industry40

@@ -1,0 +1,27 @@
+RECOMMENDED TITLE (62 chars)
+I Built an Industrial Edge Platform (EdgeX + Node-RED + ESP32)
+
+ALTERNATIVES (for A/B testing with YouTube's "Test & compare")
+Industrial Edge Monitoring & Automation | EdgeX, Node-RED, MQTT, ESP32   (70)
+Open Source Industrial Edge Monitoring with EdgeX, Node-RED & MQTT       (66)
+
+WHY THIS TITLE
+- Names what FactoryOS is: an industrial edge monitoring and automation platform
+- Front-loads searched terms: "industrial edge", "EdgeX", "Node-RED", "ESP32"
+- A first-person "I Built" framing tends to get more clicks than a generic label
+- Under 70 characters, so it isn't cut off in search results or suggested videos
+- Complements the thumbnail instead of repeating it: the thumbnail says
+  "INDUSTRIAL EDGE / Monitoring + Automation", the title adds the stack
+
+POSITIONING (use consistently)
+FactoryOS: an industrial edge monitoring and automation platform, with a
+built-in factory simulator and an ESP32 device simulator.
+
+TAGS (YouTube Studio → Tags)
+industrial edge, edge computing, edge monitoring, industrial automation,
+EdgeX Foundry, Node-RED, MQTT, ESP32, ESP32 simulator, factory simulator,
+TimescaleDB, PlatformIO, Arduino, industry 4.0, open source, machine monitoring,
+Docker Compose, factory automation
+
+THUMBNAIL
+thumbnail.png, 1280x720 PNG, under 2 MB. Re-render with: node render.mjs

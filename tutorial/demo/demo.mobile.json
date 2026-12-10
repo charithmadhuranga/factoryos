@@ -1,0 +1,107 @@
+{
+  "product": "FactoryOS",
+  "slug": "factoryos-mobile",
+  "tagline": "Industrial edge monitoring and automation, with a built-in factory simulator and an ESP32 device simulator",
+  "recording": {
+    "baseURL": "http://127.0.0.1:8080/",
+    "width": 1080,
+    "height": 1920,
+    "deviceScaleFactor": 2.5,
+    "mobile": true,
+    "colorScheme": "dark",
+    "pace": 1.0
+  },
+  "sections": [
+    {
+      "id": "esp32",
+      "title": "A real ESP32 node",
+      "start": "/#/machines/M001",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "title": "Factory overview",
+      "start": "/#/",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "commands",
+      "title": "Machine commands",
+      "start": "/#/machines/M002",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "title": "Live telemetry",
+      "start": "/#/live",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "automation",
+      "title": "Automation",
+      "start": "/#/automation",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "title": "System health",
+      "start": "/#/system",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    },
+    {
+      "id": "alarms",
+      "title": "Alarms",
+      "start": "/#/",
+      "redact": [
+        {
+          "text": "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+        },
+        {
+          "text": "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+        }
+      ]
+    }
+  ]
+}

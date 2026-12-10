@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FactoryOS thumbnail</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body {
+    font-family: "Noto Sans Display", "Noto Sans", sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(900px 600px at 78% 40%, rgba(45, 212, 191, 0.28), transparent 60%),
+      radial-gradient(700px 500px at 10% 100%, rgba(248, 113, 113, 0.18), transparent 60%),
+      linear-gradient(135deg, #070d18 0%, #0b1424 55%, #0a1a24 100%);
+    position: relative;
+  }
+  /* faint engineering grid */
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(45, 212, 191, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45, 212, 191, 0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(800px 500px at 70% 45%, #000 30%, transparent 80%);
+  }
+
+  /* real dashboard frame, tilted */
+  .screen-wrap {
+    position: absolute; right: 22px; top: 158px;
+    width: 664px; height: 374px;            /* 16:9, whole frame visible */
+    perspective: 1600px;
+  }
+  .screen {
+    display: block; width: 100%; height: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+    border: 3px solid rgba(94, 234, 212, 0.9);
+    transform: rotateY(-10deg) rotateX(3deg);
+    transform-origin: 60% 50%;
+    box-shadow:
+      0 0 0 8px rgba(45, 212, 191, 0.12),
+      0 0 80px rgba(45, 212, 191, 0.45),
+      0 40px 80px rgba(0, 0, 0, 0.7);
+  }
+
+
+  /* left copy */
+  .copy { position: absolute; left: 56px; top: 50px; width: 600px; }
+  .tag {
+    display: inline-block;
+    background: #fbbf24; color: #0b1220;
+    font-weight: 900; font-size: 30px; letter-spacing: 1.5px;
+    padding: 4px 16px; border-radius: 8px;
+    transform: rotate(-2deg);
+    box-shadow: 0 8px 24px rgba(251, 191, 36, 0.35);
+  }
+  h1 {
+    margin-top: 18px;
+    font-weight: 900;
+    font-size: 132px; line-height: 0.92; letter-spacing: -2px;
+    text-transform: uppercase;
+    text-shadow: 0 6px 0 rgba(0, 0, 0, 0.55), 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+  h1 .l1 { display: block; font-size: 90px; letter-spacing: -1px; }
+  h1 .accent { color: #2dd4bf; display: block; font-size: 168px; line-height: 0.9; }
+  .sub { margin-top: 6px; font-weight: 800; font-size: 40px; color: #e7eef8; text-shadow: 0 3px 12px rgba(0,0,0,.8); }
+  .stack { margin-top: 22px; display: flex; flex-wrap: nowrap; gap: 10px; }
+  .pill {
+    font-weight: 800; font-size: 27px;
+    padding: 5px 15px; border-radius: 999px;
+    background: rgba(11, 18, 32, 0.85);
+    border: 3px solid currentColor;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  .esp { color: #f87171; }
+  .edgex { color: #a78bfa; }
+  .nr { color: #fb7185; }
+  .mqtt { color: #60a5fa; }
+
+  /* brand */
+  .brand {
+    position: absolute; left: 56px; bottom: 40px;
+    display: flex; align-items: center; gap: 14px;
+    font-weight: 800; font-size: 34px;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
+  }
+  .brand img { width: 52px; height: 52px; }
+  .brand span { color: #9aabc4; font-weight: 600; font-size: 26px; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="screen-wrap"><img class="screen" src="estop.png" alt="FactoryOS dashboard: Conveyor Motor 01 machine view"></div>
+
+  <div class="copy">
+    <div class="tag">100% OPEN SOURCE</div>
+    <h1><span class="l1">Industrial</span><span class="accent">Edge</span></h1>
+    <div class="sub">Monitoring + Automation</div>
+    <div class="stack">
+      <span class="pill esp">ESP32</span>
+      <span class="pill edgex">EdgeX</span>
+      <span class="pill nr">Node-RED</span>
+      <span class="pill mqtt">MQTT</span>
+    </div>
+  </div>
+
+  <div class="brand"><img src="logo.svg" alt="">FactoryOS <span>· factory + ESP32 simulators built in</span></div>
+</body>
+</html>

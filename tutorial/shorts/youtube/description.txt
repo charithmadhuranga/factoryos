@@ -1,0 +1,18 @@
+TITLE (paste into the Shorts title field, 100 characters max):
+Real ESP32 Hits E-STOP: My Open Source Industrial Edge Platform #Shorts
+
+DESCRIPTION:
+A real ESP32 board triggers a local E-stop. The dashboard shows it live, and the fault is reset remotely, confirmed by the board.
+
+FactoryOS is an open source industrial edge monitoring and automation platform, with a built-in factory simulator and an ESP32 device simulator. Data flows over MQTT through EdgeX Foundry and Node-RED into TimescaleDB and a realtime dashboard. It's simulation only and never controls real equipment.
+
+▶ Full demo on the channel
+💻 Source code: https://github.com/charithmadhuranga/factoryos
+
+Subscribe to Proto Vision Lab and turn on notifications (🔔) for more videos.
+
+Music: Bensound.com/royalty-free-music
+License code: RBCKZ06H2D9UJNXE
+Artist: : Benjamin Tissot
+
+#IndustrialEdge #ESP32 #EdgeXFoundry #NodeRED #MQTT #EdgeComputing #OpenSource #Industry40 #Shorts
