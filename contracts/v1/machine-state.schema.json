@@ -23,7 +23,7 @@
     },
     "command_id": {"type": "string", "format": "uuid"},
     "reason": {
-      "enum": ["PROFILE_CHANGED", "VIBRATION_TRIP", "COMMAND"]
+      "enum": ["PROFILE_CHANGED", "VIBRATION_TRIP", "COMMAND", "LOCAL_ESTOP"]
     },
     "profile": {
       "enum": [

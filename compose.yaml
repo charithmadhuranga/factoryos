@@ -164,6 +164,9 @@ services:
       SIMULATOR_PROFILE: ${SIMULATOR_PROFILE:-normal}
       SIMULATOR_INTERVAL_MS: ${SIMULATOR_INTERVAL_MS:-2000}
       SIMULATOR_SEED: ${SIMULATOR_SEED:-}
+      # Comma-separated machine IDs simulated by an external device instead
+      # (set by compose.esp32.yaml). Empty: this simulator covers every machine.
+      SIMULATOR_EXCLUDE_MACHINES: ${SIMULATOR_EXCLUDE_MACHINES:-}
       SIMULATOR_STATE_DIR: /state
       TZ: UTC
     volumes:

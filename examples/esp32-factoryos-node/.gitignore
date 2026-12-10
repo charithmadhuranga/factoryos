@@ -1,0 +1,4 @@
+.pio/
+include/device_config.h
+# Contains Wi-Fi and MQTT credentials.
+include/device_secrets.h

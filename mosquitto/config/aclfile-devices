@@ -1,0 +1,11 @@
+# ACL for the device listener (port 1884). An external device simulator has the
+# same rights as the bundled simulator: raw telemetry in, command results and
+# state out, commands and factory profile changes read. It cannot reach the
+# normalized, alarm, health, or EdgeX topics; its telemetry still passes the
+# EdgeX ingress validation like any simulator event.
+user factoryos_device
+topic write factory/simulator/machine/+/telemetry
+topic write factory/machines/+/state
+topic write factory/system/heartbeat/esp32/+
+topic read factory/machines/+/command
+topic read factory/simulator/profile

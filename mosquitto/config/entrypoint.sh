@@ -35,4 +35,20 @@ fi
 chmod 600 "$temporary_file"
 mv "$temporary_file" "$password_file"
 
-exec mosquitto -c /mosquitto/config/mosquitto.conf
+# Optional device listener (compose.esp32.yaml). Its password file holds only the
+# external device account, so LAN clients cannot use any internal credential.
+config_file=/mosquitto/config/mosquitto.conf
+if [ "${MQTT_DEVICE_LISTENER:-false}" = "true" ]; then
+    : "${MQTT_DEVICE_PASSWORD:?MQTT_DEVICE_PASSWORD is required for the device listener (make bootstrap-upgrade)}"
+    device_file=/mosquitto/data/device-passwords
+    rm -f "${device_file}.new"
+    mosquitto_passwd -c -b "${device_file}.new" factoryos_device "$MQTT_DEVICE_PASSWORD"
+    if [ "$(id -u)" -eq 0 ]; then
+        chown mosquitto:mosquitto "${device_file}.new"
+    fi
+    chmod 600 "${device_file}.new"
+    mv "${device_file}.new" "$device_file"
+    config_file=/mosquitto/config/mosquitto-devices.conf
+fi
+
+exec mosquitto -c "$config_file"

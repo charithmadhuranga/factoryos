@@ -5,7 +5,7 @@
 <h1 align="center">FactoryOS</h1>
 
 <p align="center">
-  <strong>An industrial edge monitoring and automation platform, with a built-in factory simulator.</strong><br>
+  <strong>An industrial edge monitoring and automation platform, with a built-in factory simulator and an ESP32 device simulator.</strong><br>
   Telemetry flows from MQTT through EdgeX Foundry into a Node-RED application runtime, TimescaleDB, and an authenticated operator dashboard.
 </p>
 
@@ -15,6 +15,13 @@
   <a href="https://nodered.org/"><img alt="Node-RED 4.0.9" src="https://img.shields.io/badge/Node--RED-4.0.9-8F0000?style=for-the-badge&logo=nodered&logoColor=white"></a>
   <a href="https://www.timescale.com/"><img alt="TimescaleDB 2.17" src="https://img.shields.io/badge/TimescaleDB-2.17-FDB515?style=for-the-badge"></a>
   <a href="https://docs.docker.com/compose/"><img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+</p>
+<p align="center">
+  <a href="https://mosquitto.org/"><img alt="Eclipse Mosquitto 2.0" src="https://img.shields.io/badge/MQTT-Mosquitto_2.0-3C5280?style=for-the-badge&logo=eclipsemosquitto&logoColor=white"></a>
+  <a href="./simulator"><img alt="Python 3.12 simulator" src="https://img.shields.io/badge/Simulator-Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
+  <a href="./examples/esp32-factoryos-node"><img alt="ESP32 device simulator" src="https://img.shields.io/badge/Device-ESP32-E7352C?style=for-the-badge&logo=espressif&logoColor=white"></a>
+  <a href="https://platformio.org/"><img alt="PlatformIO and Arduino" src="https://img.shields.io/badge/PlatformIO-Arduino-F5822A?style=for-the-badge&logo=platformio&logoColor=white"></a>
+  <a href="./contracts/v1"><img alt="Versioned contracts v1" src="https://img.shields.io/badge/contracts-v1_JSON_Schema-6E56CF?style=for-the-badge"></a>
 </p>
 
 > [!WARNING]
@@ -28,6 +35,7 @@
 - [What it does](#what-it-does)
 - [Quick start](#quick-start)
 - [Demonstration scenarios](#demonstration-scenarios)
+- [ESP32 device simulator](#esp32-device-simulator)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Operating FactoryOS](#operating-factoryos)
@@ -41,10 +49,11 @@
 | Capability | Details |
 |---|---|
 | **Live monitoring** | Ten simulated machines: state, freshness, and sensor gauges with alarm limits. Realtime updates over Server-Sent Events. |
+| **Hardware-in-the-loop demo** | An ESP32 board can take over any of the machines (default M001) and simulate its sensors and actuators over MQTT, with the same contracts, EdgeX path, commands, and a simulated local E-stop button |
 | **Analytics** | Historical trends from TimescaleDB with bounded aggregation, min/max bands, quality filtering, and CSV export |
 | **Energy and production** | Power-meter kW/kWh with gaps excluded (not zero-filled); hourly part counts, yield, and utilization by machine and shift |
 | **Alarms** | Threshold alarms with hysteresis and cooldown, data-quality, stale-data, and fault alarms; acknowledge/resolve lifecycle with an append-only history |
-| **Simulator commands** | START / STOP / RESET_FAULT and factory profiles, tracked through *recorded → published → acknowledged → result*. An ACK is never reported as completion. |
+| **Simulator commands** | START / STOP / RESET_FAULT and factory profiles, tracked through *recorded → published → acknowledged → result*, whether the Python simulator or the ESP32 answers. An ACK is never reported as completion. |
 | **Automation** | Server-side rules authored in a **Simple** (When → If → For → Then) or **Flow** (node canvas) editor, with validation, dry run, versioning, confirmation for command-capable rules, rate limits, and loop prevention |
 | **EdgeX operations** | Device provisioning joined with live EdgeX core-metadata; lock/unlock devices; ping each EdgeX service |
 | **Administration** | Users and roles (Administrator, Engineer, Operator) enforced on every API request, stream, and automation run; audit log; maintenance work orders |
@@ -80,6 +89,8 @@ make demo-tour
 
 Stop with `make down` (data is kept). `make clean CONFIRM=yes` deletes all volumes.
 
+Have an ESP32 dev board? Put your Wi-Fi details in `.env` and run `make esp32-demo`: the board takes over machine M001 ([details](#esp32-device-simulator)).
+
 ## Demonstration scenarios
 
 The simulator is part of the platform: it is the test and demonstration data source. Scenarios drive it **through the same authenticated API the dashboard uses**, so they exercise the full path (API → MQTT → simulator → EdgeX → Node-RED → database → stream).
@@ -105,9 +116,25 @@ make demo-reset                         # back to normal, restart stopped machin
 
 Profiles can also be switched from **Overview → Simulator scenario**, and machines controlled from **Machines**.
 
+## ESP32 device simulator
+
+[`examples/esp32-factoryos-node`](./examples/esp32-factoryos-node) is PlatformIO/Arduino firmware that makes an ESP32 dev board simulate one or more registered machines (default M001) over MQTT. It uses the same contract as the bundled simulator, and its data goes through EdgeX to the dashboard. The board's BOOT button is a simulated local E-stop and its LED shows machine status. It is still a simulator: no pin drives external equipment.
+
+```sh
+# in .env: ESP32_WIFI_SSID=… and ESP32_WIFI_PASSWORD=…
+make esp32-demo          # stack with the device listener → flash → serial monitor
+make esp32-stack-down    # hand the machine back to the bundled simulator
+```
+
+| | |
+|---|---|
+| **The board's serial log** (`make esp32-monitor`), captured live by `make esp32-log-snapshot`: boot, saved state restored, Wi-Fi, NTP, MQTT, then a BOOT-button E-stop and recovery commands from the dashboard. The E-stop happened before the clock synced, so its event waited until timestamps were correct.<br>![ESP32 serial log](./docs/screenshots/esp32-serial-log.svg) | **M001 served by the ESP32:** live gauges, the E-stop and recovery in the command history and events, and the overheating profile applied to the board like any simulated machine<br>![ESP32 machine on the dashboard](./docs/screenshots/dashboard-esp32-machine.png) |
+
+The opt-in overlay `compose.esp32.yaml` opens a device-only MQTT listener (port 1884, account `factoryos_device`, ACL-restricted to raw simulator topics). It is plain MQTT, so use it only on a trusted network. See the [example README](./examples/esp32-factoryos-node/README.md) for all `make esp32-*` targets, configuration, and troubleshooting.
+
 ## Screenshots
 
-These are captured from a running `make demo` stack by `make screenshots`.
+These are captured by `make screenshots` from a running stack in the **overheating** profile, with machine M001 served by an ESP32 board (`make esp32-stack-up`).
 
 ### Operator dashboard
 
@@ -137,6 +164,8 @@ The application runtime is a versioned Node-RED project: the flows are generated
 ```mermaid
 flowchart LR
     SIM["Factory simulator<br/>10 machines · profiles"] -->|"raw telemetry · QoS 1"| MQTT["Mosquitto<br/>per-client ACLs"]
+    ESP["ESP32 device simulator<br/>ESP32_MACHINES · BOOT = E-stop<br/>(opt-in overlay)"] -->|"device listener :1884<br/>raw telemetry · results"| MQTT
+    MQTT -->|"commands · profiles"| ESP
     MQTT --> IN["Ingress adapter"] --> DM["EdgeX device-mqtt"] --> CD["EdgeX core-data"]
     CD --> APP["EdgeX app-service<br/>store-and-forward"] --> NORM["Normalizer<br/>contract validation"]
     NORM -->|"factory/telemetry/{id}"| MQTT
@@ -151,7 +180,8 @@ flowchart LR
 - **Contracts are versioned** ([`contracts/v1`](./contracts/v1)): telemetry, machine state, command and command result, alarms, health, and automation rules. Adapters validate them at each boundary.
 - **The browser never touches MQTT or a database.** Every write goes through authenticated, CSRF-protected, permission-checked handlers.
 - **QoS 1 means at-least-once delivery.** Ingestion, alarm transitions, command results, and automation executions are idempotent by event ID.
-- **Only Nginx is exposed.** The `backend` network is internal. The Node-RED editor is published on loopback for local development and removed in production.
+- **Only Nginx is exposed.** The `backend` network is internal. The Node-RED editor is published on loopback for local development and removed in production. The opt-in ESP32 overlay adds a device-only MQTT listener, restricted to the raw simulator topics.
+- **One source per machine.** With the ESP32 overlay on, the Python simulator skips `ESP32_MACHINES`, so every machine still has exactly one data source and factory commands get one result per machine.
 
 ## Operating FactoryOS
 
@@ -182,6 +212,7 @@ make smoke         # landing page, API auth boundary, CSP, broker ACLs, editor a
 make e2e           # end-to-end API tests: auth, CSRF, RBAC, command lifecycle, automation, EdgeX health
 FACTORYOS_RUN_RESTORE_TEST=1 make e2e   # also a backup → restore round trip (destructive)
 make sql-check     # PREPAREs every runtime SQL statement against the migrated schema
+make esp32-test    # ESP32 firmware: host unit tests + its messages validated against contracts/v1
 make demo-tour     # the scenarios above, with assertions
 ```
 
@@ -202,7 +233,7 @@ Focused broker integration tests start an isolated Mosquitto: `make test-mqtt`, 
   - Logs redact secrets by key name.
   - Dashboard logins live in `.demo-credentials` (mode 0600, git-ignored).
 - **Browser hardening.** Strict CSP (`script-src 'self'; style-src 'self'`, no inline code), `X-Frame-Options: DENY`, and HSTS in the TLS overlay.
-- **Exposure.** Only Nginx publishes ports; data services and EdgeX are on an internal network.
+- **Exposure.** Only Nginx publishes ports; data services and EdgeX are on an internal network. The opt-in ESP32 overlay also publishes a device-only MQTT listener (plain MQTT, for a trusted demo network).
 - **Operator trust.** Docker administrators can read container environment variables, so treat host access as privileged. Shared deployments should use the [production overlay](./docs/operations.md#production-overlay). [PLAN.md](./PLAN.md) lists further hardening (MQTT TLS, EdgeX secure mode, external secrets, OIDC).
 
 ## Documentation
@@ -222,9 +253,10 @@ Focused broker integration tests start an isolated Mosquitto: `make test-mqtt`, 
 
 | Path | Responsibility |
 |---|---|
-| `compose.yaml`, `compose.prod.yaml` | Stack definition (networks, health checks, pinned images) and the TLS production overlay |
+| `compose.yaml`, `compose.prod.yaml`, `compose.esp32.yaml` | Stack definition (networks, health checks, pinned images), the TLS production overlay, and the opt-in ESP32 device listener overlay |
 | `Makefile` | Demo, operations, and test entry points (`make help`) |
 | `simulator/` | Ten-machine Python simulator: profiles, persisted state, command handling |
+| `examples/esp32-factoryos-node/` | ESP32 (PlatformIO/Arduino) firmware that simulates selected machines over MQTT |
 | `contracts/v1/` | Versioned JSON Schemas for MQTT events and automation rules |
 | `edgex/` | EdgeX device profile and provisioning, and the ingress/normalizer adapters |
 | `mosquitto/config/` | Broker authentication, persistence, and topic ACLs |

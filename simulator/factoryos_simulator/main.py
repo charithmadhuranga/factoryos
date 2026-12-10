@@ -14,7 +14,12 @@ from typing import Any
 import paho.mqtt.client as mqtt
 
 from .command import CommandError, CommandLedger, CommandProcessor
-from .config import ConfigurationError, load_factory_config, validate_profile
+from .config import (
+    ConfigurationError,
+    load_factory_config,
+    parse_machine_exclusions,
+    validate_profile,
+)
 from .model import FactorySimulator
 from .state_store import SimulatorStateStore
 
@@ -34,8 +39,22 @@ class SimulatorRuntime:
         )
         initial_profile = validate_profile(os.environ.get("SIMULATOR_PROFILE", "normal"))
         seed = _optional_integer_environment("SIMULATOR_SEED")
+        # Machines handed to an external device simulator (for example the ESP32
+        # example firmware) are neither simulated nor answered here.
+        self.excluded_machines = parse_machine_exclusions(
+            os.environ.get("SIMULATOR_EXCLUDE_MACHINES"), factory_config.machines
+        )
+        if self.excluded_machines:
+            LOGGER.info(
+                "Machines simulated externally (not by this process): %s",
+                ", ".join(sorted(self.excluded_machines)),
+            )
         self.simulator = FactorySimulator(
-            factory_config.machines,
+            tuple(
+                machine
+                for machine in factory_config.machines
+                if machine.machine_id not in self.excluded_machines
+            ),
             profile=initial_profile,
             seed=seed,
             thermal_time_constant_sec=factory_config.thermal_time_constant_sec,
@@ -44,7 +63,9 @@ class SimulatorRuntime:
         self.state_store = SimulatorStateStore(
             STATE_ROOT / "simulator-state.sqlite3"
         )
-        self.state_store.restore(self.simulator)
+        # Saved state of externally simulated machines is kept, so it resumes
+        # when the machine is handed back to this simulator.
+        self.state_store.restore(self.simulator, ignore=self.excluded_machines)
         self.heartbeat_interval = factory_config.heartbeat_interval_sec
         self.interval_seconds = _positive_float_environment(
             "SIMULATOR_INTERVAL_MS", default=2000.0
@@ -164,6 +185,9 @@ class SimulatorRuntime:
             LOGGER.error("Rejected command on unexpected topic %s", message.topic)
             return
         topic_machine = topic_parts[2]
+        if topic_machine in self.excluded_machines:
+            LOGGER.debug("Ignoring command for externally simulated machine %s", topic_machine)
+            return
         if payload.get("machine_id") != topic_machine:
             LOGGER.error("Rejected command whose machine_id does not match topic %s", message.topic)
             return

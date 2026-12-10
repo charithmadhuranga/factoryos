@@ -26,6 +26,8 @@ make demo           # build, start with the simulator, print logins
 
 Without the simulator: set `COMPOSE_PROFILES=` in `.env` and `make up`. Machines then show **No data** until a data source publishes raw telemetry.
 
+With an ESP32 device simulator (`examples/esp32-factoryos-node`): `make esp32-stack-up` applies `compose.esp32.yaml`. Mosquitto gains a device-only listener on `ESP32_MQTT_PORT` (default 1884, account `factoryos_device`), and the bundled simulator stops simulating `ESP32_MACHINES` (`SIMULATOR_EXCLUDE_MACHINES`). Their saved simulator state is kept and resumes after `make esp32-stack-down`. While the overlay is on, factory-wide profile changes need the board online, because every registered machine must answer.
+
 ## Upgrades
 
 1. `git pull`

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1135" height="355" viewBox="0 0 1135 355" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+<rect width="1135" height="355" rx="10" fill="#0b1220"/>
+<rect width="1135" height="30" rx="10" fill="#1f2937"/><rect y="20" width="1135" height="10" fill="#1f2937"/>
+<circle cx="18" cy="15" r="5" fill="#f87171"/><circle cx="36" cy="15" r="5" fill="#fbbf24"/><circle cx="54" cy="15" r="5" fill="#34d399"/>
+<text x="567.5" y="19" fill="#9ca3af" text-anchor="middle">make esp32-monitor  —  FactoryOS ESP32 device simulator</text>
+<text x="18" y="54" xml:space="preserve"><tspan fill="#6b7280">[   0.241s]</tspan><tspan fill="#e5e7eb"> FactoryOS ESP32 device simulator 1.0.0 (simulation only; no equipment is controlled)</tspan></text>
+<text x="18" y="73" xml:space="preserve"><tspan fill="#6b7280">[   0.243s]</tspan><tspan fill="#93c5fd"> machine: M001 Conveyor Motor 01 (conveyor_motor_01), 3 sensors</tspan></text>
+<text x="18" y="92" xml:space="preserve"><tspan fill="#6b7280">[   0.255s]</tspan><tspan fill="#93c5fd"> state: restored M001 (RUNNING, profile overheating)</tspan></text>
+<text x="18" y="111" xml:space="preserve"><tspan fill="#6b7280">[   0.363s]</tspan><tspan fill="#e5e7eb"> wifi: joining &quot;&lt;wifi-ssid&gt;&quot;</tspan></text>
+<text x="18" y="130" xml:space="preserve"><tspan fill="#6b7280">[   1.495s]</tspan><tspan fill="#34d399"> wifi: connected, ip=10.205.160.9 rssi=-29</tspan></text>
+<text x="18" y="149" xml:space="preserve"><tspan fill="#6b7280">[  23.636s]</tspan><tspan fill="#fbbf24"> input: local E-stop pressed (simulated). Recover with RESET_FAULT, then START.</tspan></text>
+<text x="18" y="168" xml:space="preserve"><tspan fill="#6b7280">[  31.357s]</tspan><tspan fill="#34d399"> time: synchronized, 2026-12-10T05:01:07.341Z</tspan></text>
+<text x="18" y="187" xml:space="preserve"><tspan fill="#6b7280">[  31.360s]</tspan><tspan fill="#93c5fd"> mqtt: connecting to mqtt://10.205.160.145:1884 as factoryos_device (client factoryos-esp32-a0b765xxxxxx)</tspan></text>
+<text x="18" y="206" xml:space="preserve"><tspan fill="#6b7280">[  31.373s]</tspan><tspan fill="#e5e7eb"> status: wifi=up rssi=-33 mqtt=down published=0 telemetry_skipped=0 results_queued=0 results_dropped=0 inbox_dropped=0 heap=217716</tspan></text>
+<text x="18" y="225" xml:space="preserve"><tspan fill="#6b7280">[  31.384s]</tspan><tspan fill="#fbbf24">   M001 Conveyor Motor 01        ESTOP    profile=overheating          temp=88.2 speed=1.00</tspan></text>
+<text x="18" y="244" xml:space="preserve"><tspan fill="#6b7280">[  33.358s]</tspan><tspan fill="#fbbf24"> state: M001 -&gt; ESTOP (LOCAL_ESTOP)</tspan></text>
+<text x="18" y="263" xml:space="preserve"><tspan fill="#6b7280">[  34.189s]</tspan><tspan fill="#34d399"> command: processed on factory/machines/M001/command -&gt; 2 response(s)</tspan></text>
+<text x="18" y="282" xml:space="preserve"><tspan fill="#6b7280">[  35.648s]</tspan><tspan fill="#34d399"> status: wifi=up rssi=-34 mqtt=up published=5 telemetry_skipped=0 results_queued=0 results_dropped=0 inbox_dropped=0 heap=216732</tspan></text>
+<text x="18" y="301" xml:space="preserve"><tspan fill="#6b7280">[  35.659s]</tspan><tspan fill="#e5e7eb">   M001 Conveyor Motor 01        STOPPED  profile=overheating          temp=87.0 speed=0.20</tspan></text>
+<text x="18" y="320" xml:space="preserve"><tspan fill="#6b7280">[  36.392s]</tspan><tspan fill="#34d399"> command: processed on factory/machines/M001/command -&gt; 2 response(s)</tspan></text>
+</svg>

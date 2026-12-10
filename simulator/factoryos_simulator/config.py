@@ -126,6 +126,25 @@ def load_factory_config(factory_path: Path, machines_path: Path) -> FactoryConfi
     )
 
 
+def parse_machine_exclusions(
+    raw: str | None, machines: tuple[MachineConfig, ...]
+) -> frozenset[str]:
+    """Parses SIMULATOR_EXCLUDE_MACHINES: machine IDs simulated by an external device.
+
+    Unknown IDs are rejected so a typo cannot leave a machine simulated twice.
+    """
+    if raw is None or not raw.strip():
+        return frozenset()
+    requested = [item.strip() for item in raw.split(",") if item.strip()]
+    configured = {machine.machine_id for machine in machines}
+    unknown = sorted(set(requested) - configured)
+    if unknown:
+        raise ConfigurationError(
+            f"SIMULATOR_EXCLUDE_MACHINES names unconfigured machines: {', '.join(unknown)}."
+        )
+    return frozenset(requested)
+
+
 def _parse_machine(raw: Any) -> MachineConfig:
     if not isinstance(raw, dict):
         raise ConfigurationError("Every machine entry must be an object.")

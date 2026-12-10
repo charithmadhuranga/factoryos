@@ -1,0 +1,39 @@
+# Opt-in overlay: let an ESP32 running examples/esp32-factoryos-node simulate
+# some machines over MQTT. Use through make (make esp32-stack-up), or:
+#
+#   docker compose -f compose.yaml -f compose.esp32.yaml up -d --wait
+#
+# - Mosquitto gains a device listener (container port 1884) published on the
+#   LAN. It accepts only the factoryos_device account (MQTT_DEVICE_PASSWORD),
+#   restricted by mosquitto/config/aclfile-devices to the raw simulator topics.
+# - The bundled simulator stops simulating ESP32_MACHINES, so every machine
+#   still has exactly one data source and factory profile commands still get
+#   one result per machine.
+#
+# The ESP32 joins the existing data path unchanged: raw MQTT -> EdgeX ingress
+# validation -> EdgeX -> normalized topics -> Node-RED. It is still a
+# simulator: nothing here connects FactoryOS to real equipment.
+#
+# The device listener is plain MQTT (no TLS) and meant for a trusted demo
+# network. Do not combine this overlay with compose.prod.yaml on an untrusted
+# network.
+
+services:
+  mosquitto:
+    environment:
+      MQTT_DEVICE_LISTENER: "true"
+      MQTT_DEVICE_PASSWORD: ${MQTT_DEVICE_PASSWORD:?Set MQTT_DEVICE_PASSWORD in .env (make bootstrap-upgrade)}
+    networks:
+      - backend
+      - devices
+    ports:
+      - "${ESP32_MQTT_BIND:-0.0.0.0}:${ESP32_MQTT_PORT:-1884}:1884"
+
+  simulator:
+    environment:
+      SIMULATOR_EXCLUDE_MACHINES: ${ESP32_MACHINES:-M001}
+
+networks:
+  # Ports cannot be published from the internal backend network; this network
+  # exists only to publish the device listener and is attached to Mosquitto alone.
+  devices:

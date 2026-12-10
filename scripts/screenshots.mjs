@@ -132,6 +132,10 @@ try {
 
   await go("#/overview", "dashboard-overview", { fullHeight: true });
   await go("#/machines/M006", "dashboard-machine-detail", { fullHeight: true });
+  // With the ESP32 overlay on (make esp32-stack-up), M001 is served by the board.
+  if (process.env.FACTORYOS_SCREENSHOT_ESP32 === "1") {
+    await go(`#/machines/${process.env.ESP32_MACHINE || "M001"}`, "dashboard-esp32-machine", { fullHeight: true, maxHeight: 1800 });
+  }
   await go("#/live", "dashboard-live-telemetry", { wait: 4000 });
   await go("#/analytics?machine_id=M001&sensor=temperature", "dashboard-analytics", { wait: 4000, fullHeight: true, maxHeight: 1500 });
   await go("#/alarms/active", "dashboard-alarms", { fullHeight: true, maxHeight: 1600 });

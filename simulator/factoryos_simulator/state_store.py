@@ -34,13 +34,18 @@ class SimulatorStateStore:
         connection.execute("PRAGMA synchronous=FULL")
         return connection
 
-    def restore(self, simulator: FactorySimulator) -> None:
+    def restore(
+        self, simulator: FactorySimulator, *, ignore: frozenset[str] = frozenset()
+    ) -> None:
+        """Restores saved machines. IDs in ``ignore`` stay stored but are not loaded."""
         with self._lock, closing(self._connect()) as connection:
             rows = connection.execute(
                 "SELECT machine_id, snapshot_json FROM simulator_machine_state"
             ).fetchall()
         snapshots = {
-            machine_id: json.loads(snapshot_json) for machine_id, snapshot_json in rows
+            machine_id: json.loads(snapshot_json)
+            for machine_id, snapshot_json in rows
+            if machine_id not in ignore
         }
         simulator.restore(snapshots)
 

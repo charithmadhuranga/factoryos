@@ -37,6 +37,8 @@ TOKEN_KEYS = {
     "FACTORYOS_DB_APP_PASSWORD": 32,
     "SESSION_SECRET": 48,
     "NODERED_CREDENTIAL_SECRET": 48,
+    # External device simulators (compose.esp32.yaml); unused unless that overlay is on.
+    "MQTT_DEVICE_PASSWORD": 32,
 }
 # Dashboard logins: typeable passwords that satisfy the application policy.
 LOGIN_KEYS = {
